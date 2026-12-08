@@ -1,4 +1,4 @@
-; 
+; TODO: revise to use/update source
 function tracers_make_spdf_url, $
     source_remote_dir=source_remote_dir, $
     probe=probe, $
@@ -9,6 +9,7 @@ function tracers_make_spdf_url, $
     
     instrument_dir = instrument
     datatype_dir = datatype
+    probe_num = (strsplit(probe,'ts',/extract))[-1]
     case instrument of
         'ace': begin
             instrument_dir = instrument + '_cusp-electrons'
@@ -30,7 +31,7 @@ function tracers_make_spdf_url, $
             datatype_dir = datatype
         end
     endcase
-    tracers_url = source_remote_dir + 'tracers' + probe + '/' + instrument_dir + '/' + level + '/' + datatype_dir + '/' + strmid(daily_name,0,4) + '/'
+    tracers_url = source_remote_dir + 'tracers' + probe_num + '/' + instrument_dir + '/' + level + '/' + datatype_dir + '/' + strmid(daily_name,0,4) + '/'
     return, tracers_url
 end
 

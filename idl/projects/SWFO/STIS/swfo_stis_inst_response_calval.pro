@@ -16,11 +16,11 @@
 ;     alt_cal = swfo_ncdf_read(filenames='<NETCDF_FILENAME_HERE>')
 ;     printdat, alt_cal
 ; 
-; $LastChangedBy: rjolitz $
-; $LastChangedDate: 2026-11-06 21:02:33 -0800 (Fri, 06 Nov 2026) $
-; $LastChangedRevision: 35045 $
+; $LastChangedBy: davin $
+; $LastChangedDate: 2026-12-04 14:39:15 -0800 (Fri, 04 Dec 2026) $
+; $LastChangedRevision: 35075 $
 ; $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/projects/SWFO/STIS/swfo_stis_inst_response_calval.pro $
-; $Id: swfo_stis_inst_response_calval.pro 35045 2026-11-07 05:02:33Z rjolitz $
+; $Id: swfo_stis_inst_response_calval.pro 35075 2026-12-04 22:39:15Z davin $
 
 
 
@@ -57,7 +57,7 @@ function swfo_stis_inst_response_calval,reset=reset, save=save
 
   nan = !values.f_nan
   ; if calval.isempty() then begin
-  if  1 && ~keyword_set(save) then begin
+  if  0 && ~keyword_set(save) then begin
     ; 1/27/26: new default behavior is to read the groundlut
     ; in the SWFO/STIS directory:
     groundlut_da = swfo_ncdf_read(filenames=[groundlut_path])
@@ -287,7 +287,7 @@ function swfo_stis_inst_response_calval,reset=reset, save=save
     calval.epam_electron_edge_energies = [45., 62., 102., 175., 315.]
 
     calval.responses = orderedhash()
-    calval.rev_date = '$Id: swfo_stis_inst_response_calval.pro 35045 2026-11-07 05:02:33Z rjolitz $'
+    calval.rev_date = '$Id: swfo_stis_inst_response_calval.pro 35075 2026-12-04 22:39:15Z davin $'
     dprint,'Using Revision: '+calval.rev_date
 
 

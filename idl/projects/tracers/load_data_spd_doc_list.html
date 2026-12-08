@@ -11,7 +11,7 @@ This page was created by the IDL library routine
 <CODE>mk_html_help2</CODE>.
 <br>
 <P>
-<STRONG>Last modified: </STRONG>Sat Nov 21 15:46:38 2026.<P>
+<STRONG>Last modified: </STRONG>Mon Dec  7 15:46:52 2026.<P>
  
 <HR>
  
@@ -20,14 +20,104 @@ This page was created by the IDL library routine
 <UL>
 <H1>projects/tracers/load_data</H1>
 <LI><A HREF="#TRACERS_GET_LOCAL_FILES">TRACERS_GET_LOCAL_FILES</A>
+<LI><A HREF="#CORRECT_TRACERS_TPLOT_VNAME">CORRECT_TRACERS_TPLOT_VNAME</A>
+<LI><A HREF="#TRACERS_CONSTRUCT_MISSION_OPTS">TRACERS_CONSTRUCT_MISSION_OPTS</A>
+<LI><A HREF="#TRACERS_PARSE_INPUT">TRACERS_PARSE_INPUT</A>
+<LI><A HREF="#TRACERS_PARSE_INPUTS">TRACERS_PARSE_INPUTS</A>
+<LI><A HREF="#TRACERS_RETRIEVE_AND_TPLOT_LOAD">TRACERS_RETRIEVE_AND_TPLOT_LOAD
+</A>
+<LI><A HREF="#TRACERS_MODIFY_ACE_TPLOT_VARIABLES">
+TRACERS_MODIFY_ACE_TPLOT_VARIABLES</A>
+<LI><A HREF="#TRACERS_MODIFY_ACI_TPLOT_VARIABLES">
+TRACERS_MODIFY_ACI_TPLOT_VARIABLES</A>
+<LI><A HREF="#TRACERS_MODIFY_EFI_TPLOT_VARIABLES">
+TRACERS_MODIFY_EFI_TPLOT_VARIABLES</A>
 <LI><A HREF="#TRACERS_LOAD_DATA">TRACERS_LOAD_DATA</A>
 <br>
 </UL><P>
 <HR>
  
 <H1>Routine Descriptions</H1>
+<A NAME="CORRECT_TRACERS_TPLOT_VNAME">
+<H2>CORRECT_TRACERS_TPLOT_VNAME</H2></A>
+<A HREF="#TRACERS_CONSTRUCT_MISSION_OPTS">[Next Routine]</A>
+<A HREF="#ROUTINELIST">[List of Routines]</A>
+<PRE>
+ NAME: 
+       correct_tracers_tplot_vname
+
+ DESCRIPTION:
+       Renames tplot variables for a given probe, level, instrument, and datatype
+       so that the names start with substrings which uniquely identify that tplot
+       variable. The probe, level, and instrument are added to the front of a tplot 
+       variable name, if all of the strings are not present in the tplot variable 
+       name already.
+
+ ARGUMENTS:
+       vnames: required, array(string)
+               Tplot variable names to update.
+       probe: required, string
+               Spacecraft associated with vnames.
+       level: required, string
+               Data product level associated with vnames.
+       instrument: required, string
+               Instrument associated with vnames.
+       datatype: optional, string
+               Datatype associated with vnames. currently unused.
+       data_rate: optional, string
+               Time resolution associated with vnames. More support for 
+               data_rate option will be added in the future.
+               
+ KEYWORDS:
+       None
+   
+ RETURNS:
+       corrected_vnames: array, string
+               Updated tplot variable names.
+</PRE><P>
+<STRONG>(See <A href="load_data/tracers_load_data.pro">projects/tracers/load_data/tracers_load_data.pro</A>)</STRONG><P>
+<HR>
+ 
+<A NAME="TRACERS_CONSTRUCT_MISSION_OPTS">
+<H2>TRACERS_CONSTRUCT_MISSION_OPTS</H2></A>
+<A HREF="#CORRECT_TRACERS_TPLOT_VNAME">[Previous Routine]</A>
+<A HREF="#TRACERS_GET_LOCAL_FILES">[Next Routine]</A>
+<A HREF="#ROUTINELIST">[List of Routines]</A>
+<PRE>
+ NAME:
+       tracers_construct_mission_opts
+   
+ DESCRIPTION:
+       Generates hash structure containing level, instrument, and datatype options for 
+       each TRACERS probe
+   
+ PARAMETERS:
+       None
+   
+ KEYWORDS:
+       None
+ 
+ RETURNS:
+       mission_opts, hash structure
+               Structure containing mission options.
+       
+ USAGE:
+   
+       Return datatype options for L2 EFI data:
+   
+       &gt;&gt;&gt; mission_opts = tracers_construct_mission_opts
+       &gt;&gt;&gt; print,mission_opts['l2','efi']
+   
+ AUTHOR:
+       dcarpenter
+
+</PRE><P>
+<STRONG>(See <A href="load_data/tracers_load_data.pro">projects/tracers/load_data/tracers_load_data.pro</A>)</STRONG><P>
+<HR>
+ 
 <A NAME="TRACERS_GET_LOCAL_FILES">
 <H2>TRACERS_GET_LOCAL_FILES</H2></A>
+<A HREF="#TRACERS_CONSTRUCT_MISSION_OPTS">[Previous Routine]</A>
 <A HREF="#TRACERS_LOAD_DATA">[Next Routine]</A>
 <A HREF="#ROUTINELIST">[List of Routines]</A>
 <PRE>
@@ -75,109 +165,354 @@ $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/projects/tr
 <A NAME="TRACERS_LOAD_DATA">
 <H2>TRACERS_LOAD_DATA</H2></A>
 <A HREF="#TRACERS_GET_LOCAL_FILES">[Previous Routine]</A>
+<A HREF="#TRACERS_MODIFY_ACE_TPLOT_VARIABLES">[Next Routine]</A>
 <A HREF="#ROUTINELIST">[List of Routines]</A>
 <PRE>
-NAME:
+ NAME:
        tracers_load_data
-DESCRIPTION:
+ DESCRIPTION:
        Download L1A, L1B, L2, or L3 TRACERS data from the public portal, team data archive, or SPDF
-PARAMETERS:
-       trange (in, optional, STRING | Array[STRING]): 
-           Time range of interest [starttime, endtime]. 
-           Expects format: 'YYYY-MM-DD' or 'YYYY-MM-DD/hh:mm:ss'. 
-           If not set, prompts user to input start datetime and duration (number of days to load).
-       probes (in, optional, STRING | Array[STRING]):
-           Spacecraft to load. 
-           Options are: '1', '2', 'ts1', 'ts2', '*', or 'all'. 
-           Inputs of '*' or 'all' load both TS1 and TS2 data.
-           If not set, defaults to '2'. 
-       levels (in, optional, STRING):
-           Data processing level. 
-           Options are: 'l1a', 'l1b', 'l2' and 'l3'. Public data portal only contains 'l2' and 'l3' data.
-           If not set, defaults to 'l2'. 
-       instrument (in, optional, STRING):
-           Instrument to load. 
-           Options are: 'ace', 'aci', 'efi', 'mag', 'magic', 'msc'. 
-           If not set, defaults to 'ace'.
-       datatypes_in (in, optional, STRING | Array[STRING])
-           Instrument data product to load.
-           Setting wildcard '*' will load all data products for given instrument.
-           The data products for each processing level and instrument are as follows (first listed is default):
-               * L2:
-                   * ACE: 'def'
-                   * ACI: 'ipd'
-                   * EFI: 'eac', 'ehf', 'hsk', 'vdc'
-                   * MAG: 'bdc-16sps'
-               * L3:
-                   * ACE: 'pitch-angle-dist'
-       cdf_version:
-           specify a specific CDF version # to load (e.g., cdf_version='4.3.0')
-       data_rates
-           Instrument data rates
-       local_data_dir
-       source
-       login_info
-       tplotnames: 
-           returns a list of the names of the tplot variables loaded by the load routine
-       varformat: 
-           should be a string (wildcards accepted) that will match the CDF variables that should be loaded into 
-           tplot variables
-       suffix: 
-           appends a suffix to the end of the tplot variable name. this is useful for preserving original tplot 
-           variable.
-       cdf_records: 
-           specify the # of records to load from the CDF files; this is useful for grabbing one record from a CDF
-           file
-KEYWORDS:
-       spdf: 
-           grab the data from the SPDF instead of TRACERS server - ***NOTE: only state and epdef data are at SPDF
-           available
-       pred: 
-           set this flag for 'predicted' state data. default state data is 'definitive'.
-       get_support_data: 
-           load support data (defined by VAR_TYPE=&quot;support_data&quot; in the CDF)
-       no_time_sort: 
-           set this flag to not order by time and remove duplicates
-       no_color_setup: 
-           don't setup graphics configuration; use this keyword when you're using this load routine from a 
-           terminal without an X server running
-       no_time_clip: 
-           don't clip the data to the requested time range; note that if you do use this keyword you may load a 
-           longer time range than requested.
-       no_update: (NOT YET IMPLEMENTED) 
-           set this flag to preserve the original data. if not set and newer data is found the existing data will 
-           be overwritten
+ PARAMETERS:
+       trange: bidirectional, array
+               Time range of data to retrieve and load. Expects format of [starttime, endtime], 
+               where the starttime and endtime strings have the following format: 'YYYY-MM-DD' 
+               or 'YYYY-MM-DD/hh:mm:ss'. If undefined, prompts user to input start datetime and 
+               duration (number of days to load).
+       probes: bidirectional,int or string or array(int) or array(string)
+               Spacecraft identifiers. Can be number (1 or 2) or string ('1','2','ts1','ts2'). Values of
+               'all' and '*' uses both probes. If undefined, defaults to '2'.
+       levels: bidirectional,int or string or array(int) or array(string)
+               Data product levels. Can be number (2,3) or string('1a','1b','2','3','l1a','l1b','l2','l3').
+               Values of 'all' and '*' uses all levels. If undefined, defaults to '2'.
+       instruments: bidirectional, string or array(string)
+               Data instruments. Values of 'all' and '*' uses all instruments. If undefined, defaults to 'all'.
+               Options are: 'ace','aci','efi','mag','magic', and 'msc'
+       datatypes: bidirectional, string or array(string)
+               Instrument datatypes. Values of 'all' and '*' uses all datatypes for each instrument in instruments.
+               If undefined, defaults to 'all'.
+       data_rates: bidirectional, string
+               Time resolution. If undefined, defaults to ''. More support for data_rate option will be added in
+               the future.
+       cdf_version: bidirectional, string
+               Version of the CDF file. If undefined, defaults to '**' (where the highest version CDF will be used).
+               Accepts input as 'latest', which will set to default value.
+       remote_source: bidirectional, string
+               Name of remote server from which the data will be retrieved. Options are 'public','spdf', and 'teams'.
+               If undefined, defaults to 'public'. If levels contain l1a or l1b data, the 'login_info' parameter will 
+               be required. If login_info is provided, remote_source is set to 'teams' instead. 
+       login_info: optional, array(string)
+               Login credentials, if l1a, l1b data will be retrieved from the
+               'teams' remote_source. Array contains two elements: username and password
+       source: optional, struct
+               System variable containing local and remote source paths. If undefined, uses !tracers
+       local_data_dir: optional, string
+               Path to local directory where retrieved files will be saved and from where the saved files will be loaded
+               into tplot variables.
+       remote_data_dir: optional, string
+               Remote location to the root of where remote files are stored. If undefined, defaults to remote location 
+               specified by the remote_source parameter.
+       varformat: optional, string
+               String pattern (wildcards accepted) which specifies which CDF variables
+               to load into tplot variables. If undefined, loads all non-support CDF
+               data variables into tplot variables.
+       suffix: optional, string
+               Appends string to end of tplot variable name.
+       versions: bidirectional, array
+               Array containing retrieved and loaded versions of the CDF data.
+       tplotnames: bidirectional, array(string)
+               Array containing loaded tplot variable names.
+       cdf_filenames: bidirectional, array(string)
+               Array containing retrieved/loaded CDF file paths.
+
+ KEYWORDS: 
+       pred:
+               Retrieves predicted state data. If undefined, uses definitive
+               state data. This keyword is potentially unused.
        no_download:
-       tt2000: 
-           flag for preserving TT2000 timestamps found in CDF files (note that many routines in SPEDAS 
-           (e.g., tplot.pro) do not currently support these timestamps)
-       public_data: 
-           set this flag to retrieve data from the public area (default is private dir)
-       versions:
-           this keyword returns the version #s of the CDF files used when loading the data
-       cdf_filenames:
-           this keyword returns the names of the CDF files used when loading the data
-USAGE:
+               Specifies that the data should be retrieved from local system, instead of from
+               a remote server. If undefined, retrieves from remote server.
+       download_only: 
+               Specifies that the data should be downloaded, but not loaded into tplot variables.
+       get_support_data:
+               Loads CDF support data in addition to data variables.
+       number_records:
+               Specify the number of records that you want to read. By default, this option will begin at record zero.
+       tt2000:
+               Keep TT200 time in unsigned long format
+       center_measurement:
+               If set, timestamps will be shifted so that each measurement time is in the middle
+               of the data interval, for consistency with other instruments
+       unique_tvarnames:
+               Renames tplot variables to ensure uniqueness. If not set,
+               some tplot variable names loaded from data CDFs (especially support data)
+               might contain duplicates.
+       no_time_sort: 
+               Set this flag to not order by time and remove duplicates
+       no_color_setup: 
+               Don't setup graphics configuration; use this keyword when you're using this load routine from a 
+               terminal without an X server running
+       no_time_clip: 
+               Don't clip the data to the requested time range; note that if you do use this keyword you may load a 
+               longer time range than requested.
+       no_update: (NOT YET IMPLEMENTED) 
+               Set this flag to preserve the original data. if not set and newer data is found the existing data will 
+               be overwritten
+
+ USAGE:
        tracers_load_data,probe='2'
-AUTHOR:
+ AUTHOR:
        Adapted from the TRACERS Mission package, written by S. Shaver, S. Henderson, C. Piker, with 
        contributions from the TRACERS Science Operations and Instrument Teams.
        Written by D. Carpenter and J. Lewis, 2026
-NOTES:
-       is trange bidirectional?
-       data_rates for future dev?
-       default datatype for each instrument?
-       versions vs CDF version? versions is bidirectional to contain loaded versions, cdf_version is input to constrain file version
-       ;    case instrument of
-        'ace':dtype_opts=['def']
-        'aci':dtype_opts=['ipd']
-        'efi':dtype_opts=['eac','ehf','hsk','vdc']
-        'mag':dtype_opts=['bdc-16sps']
-        'magic':dtype_opts=['bdc-16sps']
-        'msc':dtype_opts=['bac']
-        else:dtype_opts=['**']
-    endcase
+</PRE><P>
+<STRONG>(See <A href="load_data/tracers_load_data.pro">projects/tracers/load_data/tracers_load_data.pro</A>)</STRONG><P>
+<HR>
+ 
+<A NAME="TRACERS_MODIFY_ACE_TPLOT_VARIABLES">
+<H2>TRACERS_MODIFY_ACE_TPLOT_VARIABLES</H2></A>
+<A HREF="#TRACERS_LOAD_DATA">[Previous Routine]</A>
+<A HREF="#TRACERS_MODIFY_ACI_TPLOT_VARIABLES">[Next Routine]</A>
+<A HREF="#ROUTINELIST">[List of Routines]</A>
+<PRE>
+ NAME:
+       tracers_modify_ace_tplot_variables
 
+ DESCRIPTION:
+       Adjusts ACE instrument tplot variables after they have been loaded.
+   
+ PARAMETERS:
+       None
+   
+ KEYWORDS:
+       None
+   
+ RETURNS:
+       modify_status: int
+               Function completion status (should be 0)
+</PRE><P>
+<STRONG>(See <A href="load_data/tracers_load_data.pro">projects/tracers/load_data/tracers_load_data.pro</A>)</STRONG><P>
+<HR>
+ 
+<A NAME="TRACERS_MODIFY_ACI_TPLOT_VARIABLES">
+<H2>TRACERS_MODIFY_ACI_TPLOT_VARIABLES</H2></A>
+<A HREF="#TRACERS_MODIFY_ACE_TPLOT_VARIABLES">[Previous Routine]</A>
+<A HREF="#TRACERS_MODIFY_EFI_TPLOT_VARIABLES">[Next Routine]</A>
+<A HREF="#ROUTINELIST">[List of Routines]</A>
+<PRE>
+ NAME:
+       tracers_modify_aci_tplot_variables
+   
+ DESCRIPTION:
+       Adjusts ACI instrument tplot variables after they have been loaded.
+   
+ PARAMETERS:
+       None
+   
+ KEYWORDS:
+       None
+   
+ RETURNS:
+       modify_status: int
+               Function completion status (should be 0)
+</PRE><P>
+<STRONG>(See <A href="load_data/tracers_load_data.pro">projects/tracers/load_data/tracers_load_data.pro</A>)</STRONG><P>
+<HR>
+ 
+<A NAME="TRACERS_MODIFY_EFI_TPLOT_VARIABLES">
+<H2>TRACERS_MODIFY_EFI_TPLOT_VARIABLES</H2></A>
+<A HREF="#TRACERS_MODIFY_ACI_TPLOT_VARIABLES">[Previous Routine]</A>
+<A HREF="#TRACERS_PARSE_INPUT">[Next Routine]</A>
+<A HREF="#ROUTINELIST">[List of Routines]</A>
+<PRE>
+ NAME:
+       tracers_modify_efi_tplot_variables
+   
+ DESCRIPTION:
+       Adjusts ACI instrument tplot variables after they have been loaded.
+   
+ PARAMETERS:
+       None
+
+ KEYWORDS:
+       None
+   
+ RETURNS:
+       modify_status: int
+           Function completion status (should be 0)
+</PRE><P>
+<STRONG>(See <A href="load_data/tracers_load_data.pro">projects/tracers/load_data/tracers_load_data.pro</A>)</STRONG><P>
+<HR>
+ 
+<A NAME="TRACERS_PARSE_INPUT">
+<H2>TRACERS_PARSE_INPUT</H2></A>
+<A HREF="#TRACERS_MODIFY_EFI_TPLOT_VARIABLES">[Previous Routine]</A>
+<A HREF="#TRACERS_PARSE_INPUTS">[Next Routine]</A>
+<A HREF="#ROUTINELIST">[List of Routines]</A>
+<PRE>
+ NAME: 
+       tracers_parse_input
+
+ DESCRIPTION:
+       Parse a set of inputs as strings, and compares the inputs against a set of input 
+       options. If the inputs match an alias, modify the alias to the proper form. 
+   
+ PARAMETERS:
+       inputs: optional, any
+               User inputs to be parsed. If undefined, uses default_inputs as inputs value.
+       input_options: required, array(string)
+               Valid options for inputs.
+       input_description: required, string
+               Name of inputs category, used for error reporting.
+       alias_match: required, array(string)
+               A set of aliases to check against the inputs. If an input is in the set,
+               the input gets modified to a standard form (see alias_modifier). Set as 
+               [''] if no aliases are required.
+       alias_modifier: required, string
+               If the input matches an element in the set of valid aliases, the input string
+               gets modified using this value. Set as '' if no aliases are required.
+       default_inputs, required, any
+               Input to use for inputs if inputs is undefined.
+   
+ KEYWORDS:
+       None
+   
+ RETURNS:
+       inputs, array(string)
+               Array containing valid inputs, parsed as strings.
+</PRE><P>
+<STRONG>(See <A href="load_data/tracers_load_data.pro">projects/tracers/load_data/tracers_load_data.pro</A>)</STRONG><P>
+<HR>
+ 
+<A NAME="TRACERS_PARSE_INPUTS">
+<H2>TRACERS_PARSE_INPUTS</H2></A>
+<A HREF="#TRACERS_PARSE_INPUT">[Previous Routine]</A>
+<A HREF="#TRACERS_RETRIEVE_AND_TPLOT_LOAD">[Next Routine]</A>
+<A HREF="#ROUTINELIST">[List of Routines]</A>
+<PRE>
+ NAME:
+       tracers_parse_inputs
+
+ DESCRIPTION:
+       Parses the inputs for tracers_load_data according to a structure containing valid mission 
+       input options.
+
+ PARAMETERS:
+       mission_opts: required,hash
+               Hash structure containing valid levels, instruments, and datatypes, assumed to be the 
+               same for both probes.
+       probes: bidirectional,int or string or array(int) or array(string)
+               Spacecraft identifiers. Can be number (1 or 2) or string ('1','2','ts1','ts2'). Values of 
+               'all' and '*' uses both probes. If undefined, defaults to '2'.
+       levels: bidirectional,int or string or array(int) or array(string)
+               Data product levels. Can be number (2,3) or string('1a','1b','2','3','l1a','l1b','l2','l3').
+               Values of 'all' and '*' uses all levels. If undefined, defaults to '2'.
+       instruments: bidirectional, string or array(string)
+               Data instruments. Values of 'all' and '*' uses all instruments. If undefined, defaults to 'all'.
+               Options are: 'ace','aci','efi','mag','magic', and 'msc'
+       datatypes: bidirectional, string or array(string)
+               Instrument datatypes. Values of 'all' and '*' uses all datatypes for each instrument in instruments. 
+               If undefined, defaults to 'all'.
+       cdf_version: bidirectional, string
+               Version of the CDF file. If undefined, defaults to '**' (where the highest version CDF will be used). 
+               Accepts input as 'latest', which will set to default value.
+       data_rates: bidirectional, string
+               Time resolution. If undefined, defaults to ''. More support for data_rate option will be added in 
+               the future.
+       remote_source: bidirectional, string
+               Name of remote server from which the data will be retrieved. If undefined, defaults to 'public'. If
+               levels contain l1a or l1b data, the 'login_info' parameter will be required. If login_info is provided,
+               remote_source is set to 'teams' instead. Options are 'public','spdf', and 'teams'.
+       login_info: optional, array(string)
+               Login credentials, if l1a, l1b data will be retrieved from the 
+               'teams' remote_source. Array contains two elements: username and password
+   
+ KEYWORDS:
+       None
+   
+ RETURNS:
+       completion_status: int
+               A number indicating if the parse was successful. A value of 1 means errors were 
+               encountered; otherwise, 0.
+</PRE><P>
+<STRONG>(See <A href="load_data/tracers_load_data.pro">projects/tracers/load_data/tracers_load_data.pro</A>)</STRONG><P>
+<HR>
+ 
+<A NAME="TRACERS_RETRIEVE_AND_TPLOT_LOAD">
+<H2>TRACERS_RETRIEVE_AND_TPLOT_LOAD</H2></A>
+<A HREF="#TRACERS_PARSE_INPUTS">[Previous Routine]</A>
+<A HREF="#ROUTINELIST">[List of Routines]</A>
+<PRE>
+ NAME:
+       tracers_retrieve_and_tplot_load
+
+ DESCRIPTION:
+       Retrieve TRACERS data, by specifying logical source of data and remote server. 
+       The data CDF files are then loaded into tplot variables. The tplot variable names 
+       are corrected so that each tplot variable contains the probe, level, and instrument, 
+       in addition to any unique substrings of the original tplot variable.
+   
+ PARAMETERS:
+       source: required, string
+               System variable containing local and remote source paths.
+       tr: required, array
+               Time range of data to retrieve and load.  
+       probe: required, string
+               Spacecraft specification. Options are 'ts1' and 'ts2'
+       level: required, string
+               Data product level. Options are 'l1a', 'l1b', 'l2', and 'l3' 
+       instrument: required, string
+               Data instrument. 
+       datatype: required, string
+               Instrument data type.
+       cdf_version: required, string
+               Version of the data CDF file.
+       data_rate: required, string
+               Time resolution of the data.
+       remote_source: required, string
+               Remote server from which the data will be retrieved. Options are 
+               'public', 'spdf', and 'teams'.
+       login_info: optional, array(string)
+               Login credentials, if l1a, l1b data will be retrieved from the 
+               'teams' remote_source. Array contains two elements: username and password
+       varformat: optional, string
+               String pattern (wildcards accepted) which specifies which CDF variables
+               to load into tplot variables. If undefined, loads all non-support CDF
+               data variables into tplot variables.
+       suffix: optional, string
+               Appends string to end of tplot variable name.
+       cdf_filenames: bidirectional, array(string)
+               Array containing retrieved/loaded CDF file paths.
+       versions: bidirectional, array
+               Array containing retrieved and loaded versions of the CDF data.
+       tplotnames: bidirectional, array
+               Array containing loaded tplot variable names. 
+ KEYWORDS:  
+       pred:
+               Retrieves predicted state data. If undefined, uses definitive 
+               state data. This keyword is potentially unused.
+       no_download:
+               Specifies that the data should be retrieved from local system, instead of from
+               a remote server. If undefined, retrieves from remote server.
+       download_only:
+               Specifies that the data should be downloaded, but not loaded into tplot variables.
+       get_support_data:
+               Loads CDF support data in addition to data variables. 
+       number_records:
+               Record if only one record and not full cdf-file is requested
+       center_measurement:
+               If set, timestamps will be shifted so that each measurement time is in the middle 
+               of the data interval, for consistency with other instruments
+       unique_tvarnames:
+               Renames tplot variables to ensure uniqueness. If not set,
+               some tplot variable names loaded from data CDFs (especially support data)
+               might contain duplicates.
+       tt2000:
+               Keep TT200 time in unsigned long format
+
+ RETURNS:
+       retrieval_status: int
+           A number indicating if the retrieval was successful. 
+           Should just return 0.
 </PRE><P>
 <STRONG>(See <A href="load_data/tracers_load_data.pro">projects/tracers/load_data/tracers_load_data.pro</A>)</STRONG><P>
 <HR>

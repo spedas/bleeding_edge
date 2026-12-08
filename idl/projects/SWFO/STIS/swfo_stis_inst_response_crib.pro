@@ -1,6 +1,6 @@
-; $LastChangedBy: rjolitz $
-; $LastChangedDate: 2026-01-12 10:27:36 -0800 (Mon, 12 Jan 2026) $
-; $LastChangedRevision: 33992 $
+; $LastChangedBy: davin $
+; $LastChangedDate: 2026-12-04 14:39:15 -0800 (Fri, 04 Dec 2026) $
+; $LastChangedRevision: 35075 $
 ; $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/projects/SWFO/STIS/swfo_stis_inst_response_crib.pro $
 ; $ID: $
 
@@ -1276,7 +1276,7 @@ dprint,fdesc ;,/val
 
 
 
-if 0 then begin
+if 1 then begin
   ;swfo_stis_inst_bin_response,simstat_e,data_e,mapnum=mapnum,noise_level=noise_level
   ;swfo_stis_inst_bin_response,simstat_p,data_p,mapnum=mapnum,noise_level=noise_level
   ; swfo_stis_inst_bin_response,simstat_g,data_g,mapnum=mapnum,noise_level=noise_level
@@ -1322,7 +1322,7 @@ endif
 
 
 
-win=1
+win=10
 
 
 if 0 then begin
@@ -1384,10 +1384,10 @@ endif
 
 p_flux = flux   + flux_cosmicray
 e_flux = flux/energy *1000
-e_flux = flux  /4 ;*2
+e_flux = flux  /125 ;*2
 w = where(energy gt 900,/null)
 ;e_flux[w] = e_flux[w]/1000 
-a_flux = p_flux /40
+a_flux = p_flux /400
 ;cr_flux = flux_cosmicray
 
 
@@ -1440,7 +1440,7 @@ oplot,e_rate_true,color=2
 ;swfo_stis_response_rate2flux,e_rate,p_resp,method=method
 ;swfo_stis_response_rate2flux,t_rate,p_resp,method=method
 
-if 0 then begin
+if 1 then begin
   wi,win++ ,/show
 
   swfo_stis_response_simflux_plot,flux_func = flux_func_true
@@ -1510,9 +1510,9 @@ if  ~isa(flux_plot,'PLOT') then begin
   dummy = plot(energy,flux_mid,':',/over)
   dummy = plot([50,50.],[1.,1e4],/over,':')
   dummy = plot([2000.,2000.],[.002,5e1],':',/over)
-  p_flux_plot=plot(dummydat, /overplot ,'.rd',transparency=90,name='Proton flux',sym_size=.5)
+  p_flux_plot=plot(dummydat, /overplot ,'.rd',transparency=10,name='Proton flux',sym_size=.5)
   flux_plot.uvalue.p_flux_plot = p_flux_plot
-  e_flux_plot=plot(dummydat, /overplot ,'.bd',transparency=90,name='Electron flux',sym_size=.5)
+  e_flux_plot=plot(dummydat, /overplot ,'.bd',transparency=10,name='Electron flux',sym_size=.5)
   flux_plot.uvalue.e_flux_plot = e_flux_plot
   ;t_flux_plot=plot(dummydat, /overplot ,'-',name='Electron rate')
   ;tt = strsplit('O_1 F_1 O_2 F_2 O_12 F_12 O_3 F_3 O_13 F_13 O_23 F_23 O_123 F_123',/extract)
@@ -1551,17 +1551,17 @@ if ~isa(rate_plot,'PLOT') then begin
   colors = ['red','blue'] ;,'cyan','magenta']
   ncolors = n_elements(colors) 
   ttt = text(i*48+24,1e5+i,tt,/data,alignment=0.5, color = colors[i mod ncolors], font_size=8)
-   rate_plot.window_title = 'Rate Plot'
+  rate_plot.window_title = 'Rate Plot'
 
-   cnts_plot = plot(dummydat,/nodata,/ylog,yrange=[1e-2,1e8],xrange=[-10,685],/xstyle,current=rate_window $
-     ,xtitle='Bin Number',Ytitle='Counts',title='Raw Counts vs Bin #',font_size=15,layout=[1,2,2],margin=.1)
-   cnts_plot.uvalue = dictionary()
-   p_cnts_plot=plot(dummydat,/nodata, overplot=cnts_plot ,' .r',sym_size=3,name='Proton rate')
-   cnts_plot.uvalue.p_cnts_plot = p_cnts_plot
-   e_cnts_plot=plot(dummydat, overplot=cnts_plot ,' .b',sym_size=3,name='Electron rate')
-   cnts_plot.uvalue.e_cnts_plot = e_cnts_plot
-   t_cnts_plot=plot(dummydat, overplot=cnts_plot ,'-d',name='Total rate',sym_size = .5)
-   cnts_plot.uvalue.t_cnts_plot = t_cnts_plot
+  cnts_plot = plot(dummydat,/nodata,/ylog,yrange=[1e-2,1e8],xrange=[-10,685],/xstyle,current=rate_window $
+    ,xtitle='Bin Number',Ytitle='Counts',title='Raw Counts vs Bin #',font_size=15,layout=[1,2,2],margin=.1)
+  cnts_plot.uvalue = dictionary()
+  p_cnts_plot=plot(dummydat,/nodata, overplot=cnts_plot ,' .r',sym_size=3,name='Proton rate')
+  cnts_plot.uvalue.p_cnts_plot = p_cnts_plot
+  e_cnts_plot=plot(dummydat, overplot=cnts_plot ,' .b',sym_size=3,name='Electron rate')
+  cnts_plot.uvalue.e_cnts_plot = e_cnts_plot
+  t_cnts_plot=plot(dummydat, overplot=cnts_plot ,'-d',name='Total rate',sym_size = .5)
+  cnts_plot.uvalue.t_cnts_plot = t_cnts_plot
 
 endif
 

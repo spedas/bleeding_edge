@@ -11,7 +11,7 @@ This page was created by the IDL library routine
 <CODE>mk_html_help2</CODE>.
 <br>
 <P>
-<STRONG>Last modified: </STRONG>Sat Nov 21 15:46:38 2026.<P>
+<STRONG>Last modified: </STRONG>Mon Dec  7 15:46:52 2026.<P>
  
 <HR>
  
@@ -906,7 +906,11 @@ KEYWORDS:
           ALL PLOT/OPLOT keywords  (ie. PSYM,SYMSIZE,LINESTYLE,COLOR,etc.)
           ALL MPLOT keywords
           NSUMS:   array of NSUM keywords.
-          LINESTYLES:  array of linestyles.
+          LINESTYLES:  array of linestyles, one per curve.
+          THICKNESSES: array of line thicknesses, one per curve.
+             COLOR, LINESTYLE and THICK must be scalars. If one of them is an
+             array, it is used as COLORS, LINESTYLES or THICKNESSES (unless
+             that option is also set) and a warning is printed.
     LABELS:  array of text labels.
     LABPOS:  array of positions for LABELS.
     LABFLAG: integer, flag that controls label positioning.
@@ -930,9 +934,9 @@ NOTES:
 
 CREATED BY:	Davin Larson
 FILE:  mplot.pro
- $LastChangedBy: davin-mac $
- $LastChangedDate: 2025-10-15 09:02:16 -0700 (Wed, 15 Oct 2025) $
- $LastChangedRevision: 33758 $
+ $LastChangedBy: nikos $
+ $LastChangedDate: 2026-11-29 14:14:59 -0800 (Sun, 29 Nov 2026) $
+ $LastChangedRevision: 35072 $
  $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/general/tplot/mplot.pro $
 
 </PRE><P>

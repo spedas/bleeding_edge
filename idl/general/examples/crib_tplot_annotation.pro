@@ -25,9 +25,9 @@
 ;  2.  If you see any useful commands missing from these cribs, please let us know.
 ;   these cribs can help double as documentation for tplot.
 ;
-; $LastChangedBy: jimm $
-; $LastChangedDate: 2022-03-28 12:12:14 -0700 (Mon, 28 Mar 2022) $
-; $LastChangedRevision: 30730 $
+; $LastChangedBy: nikos $
+; $LastChangedDate: 2026-11-29 14:14:59 -0800 (Sun, 29 Nov 2026) $
+; $LastChangedRevision: 35072 $
 ; $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/general/examples/crib_tplot_annotation.pro $
 ;-
 
@@ -277,6 +277,24 @@ print,'  The "colors" option controls line/label color'
 print,'Type ".c" to continue'
 
 stop
+
+;"linestyles" and "thicknesses" set the line style and thickness of each component,
+; the same way "colors" sets its color. The singular options 'linestyle' and 'thick'
+; apply one scalar value to all components.
+; (If 'color', 'linestyle' or 'thick' is given an array, it is used as
+; 'colors', 'linestyles' or 'thicknesses' and a warning is printed.)
+options,'sta_SWEA_mom_flux',linestyles=[0,2,1],thicknesses=[1,2,3]
+
+tplot, 'sta_SWEA_mom_flux'
+
+print,'  The "linestyles" and "thicknesses" options control the style and thickness of each line'
+print,'Type ".c" to continue'
+
+stop
+
+;remove the per-component line styles and thicknesses
+options,'sta_SWEA_mom_flux','linestyles'
+options,'sta_SWEA_mom_flux','thicknesses'
 
 ; add a dashed line at zero
 timebar, 0.0, /databar, varname='sta_SWEA_mom_flux', linestyle=2

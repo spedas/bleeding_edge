@@ -11,7 +11,7 @@ This page was created by the IDL library routine
 <CODE>mk_html_help2</CODE>.
 <br>
 <P>
-<STRONG>Last modified: </STRONG>Sat Nov 21 15:46:38 2026.<P>
+<STRONG>Last modified: </STRONG>Mon Dec  7 15:46:52 2026.<P>
  
 <HR>
  
@@ -4679,30 +4679,16 @@ FILE: mvn_swe_lowe_mask.pro
        mvn_swe_lpw_scpot
  PURPOSE:
 
-       !!! This routine could take a very long time to generate the data !!!
-       !!! To load pre-generated data quickly, use 'mvn_swe_lpw_scpot_restore' !!!
-
        Empirically derives spacecraft potentials using SWEA/STA and LPW.
        Inflection points in LPW I-V curves are tuned to positive and negative
        spacecraft potentials estimated from SWEA/STA energy spectra
        (mvn_swe_sc_pot, mvn_swe_sc_negpot, mvn_sta_scpot_load).
 
-       Does not work in shadow.
-
-       For more information, see 
-       http://research.ssl.berkeley.edu/~haraday/tools/mvn_swe_lpw_scpot.pdf
-
  CALLING SEQUENCE:
        timespan,'16-01-01',14   ;- make sure to set a long time range
        mvn_swe_lpw_scpot
  OUTPUT TPLOT VARIABLES:
-       mvn_swe_lpw_scpot :     best-estimate scpot data
-                               (currently &quot;mvn_swe_lpw_scpot_pol&quot;)
-       mvn_swe_lpw_scpot_lin : spacecraft potentials derived from
-                               linear fitting of Vswe v. -Vinfl
-       mvn_swe_lpw_scpot_pol : spacecraft potentials derived from
-                               2nd-order polynomial fitting of Vswe v. -Vinfl
-       mvn_swe_lpw_scpot_pow : (obsolete)
+       mvn_swe_lpw_scpot
  KEYWORDS:
        trange: time range
        norbwin: odd number of orbits used for Vswe-Vinfl fitting (Def. 37)
@@ -4710,31 +4696,23 @@ FILE: mvn_swe_lowe_mask.pro
                  (Def. 1e4)
        maxgap: maximum time gap allowed for interpolation (Def. 257)
        plot: if set, plot the time series and fitting
-       noload: if set, use pre-existing input tplot variables:
-               'swe_pos', 'mvn_lpw_swp1_IV'
        vrinfl: voltage range for searching the inflection point
                (Def. [-15,18])
        ntsmo: time smooth width (Def. 3)
  NOTES:
-       1) The data quality are not good before 2015-01-24.
-       2) The peak fitting algorithm sometimes breaks down
-          when multiple peaks are present in dI/dV curves.
-          Check the quality flag: mvn_lpw_swp1_IV_vinfl_qflag
-                                  1 = good, 0 = bad
-          As a rule of thumb, the quality is generally good if flag &gt; 0.8
-          You may need caution if 0.5 &lt; flag &lt; 0.8 (check the consistency with SWEA spectra)
-       3) Short time scale variations will be smoothed out by default.
-          Setting ntsmo=1 will improve the time resolution
-          at the expense of better statistics.
-       4) Potential values between 0 and +3 V are interpolated
+       1) The data quality is not good before 2015-01-24.
+       2) Potential values between 0 and +3 V are interpolated
           - they cannot be verified by SWEA measurements
+       3) Does not work in shadow. All data in wake are masked.
  CREATED BY:
        Yuki Harada on 2016-02-29
        Major update on 2017-07-24 - incl. negative pot
+       Major update on 2026-12-04 - finalize this data product after the end of mission
+                                    improve V_infl determination procedure
 
- $LastChangedBy: dmitchell $
- $LastChangedDate: 2024-07-26 13:45:34 -0700 (Fri, 26 Jul 2024) $
- $LastChangedRevision: 32769 $
+ $LastChangedBy: haraday $
+ $LastChangedDate: 2026-12-03 18:45:13 -0800 (Thu, 03 Dec 2026) $
+ $LastChangedRevision: 35074 $
  $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/projects/maven/swea/mvn_swe_lpw_scpot.pro $
 </PRE><P>
 <STRONG>(See <A href="swea/mvn_swe_lpw_scpot.pro">projects/maven/swea/mvn_swe_lpw_scpot.pro</A>)</STRONG><P>
@@ -4818,8 +4796,8 @@ NOTES:
        and then split and save them into one-day files.
 
  $LastChangedBy: haraday $
- $LastChangedDate: 2017-09-07 09:29:15 -0700 (Thu, 07 Sep 2017) $
- $LastChangedRevision: 23903 $
+ $LastChangedDate: 2026-11-26 22:08:21 -0800 (Thu, 26 Nov 2026) $
+ $LastChangedRevision: 35069 $
  $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/projects/maven/swea/mvn_swe_lpw_scpot_save.pro $
 
 CREATED BY:    Yuki Harada  03-04-16

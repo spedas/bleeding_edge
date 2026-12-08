@@ -11,7 +11,7 @@ This page was created by the IDL library routine
 <CODE>mk_html_help2</CODE>.
 <br>
 <P>
-<STRONG>Last modified: </STRONG>Sat Nov 21 15:46:38 2026.<P>
+<STRONG>Last modified: </STRONG>Mon Dec  7 15:46:52 2026.<P>
  
 <HR>
  
@@ -44,6 +44,8 @@ KEYWORDS:
 
       LOAD:      If set, loading the ESCAPADE position from the SPICE/kernels.
 
+     HELIO:      Obsolete: no longer needed to specify the heliospheric frame kernel. 
+
     DEVICE:      If set, changes the device to be Z-buffer.
 
        PNG:      If set, generates PNG images.
@@ -52,14 +54,16 @@ ORBIT_ONLY:      If set, only visualizes the orbital trajectories.
 
       TPOS:      Specifies where to plot the orbital projection in the Y-Z plane as the normal coordinate. 
 
-NOTE:            Currently, this routine is optimized for the L2 Earth loitering phase.
+    LOITER:      If set, creates the quicklook plots optimized for Earth's L2 loiter phase.
+
+    CRUISE:      If set, creates the quicklook plots optimized for the cruise phase.
 
 CREATED BY:      Takuya Hara on 2025-11-18.
 
 LAST MODIFICATION:
  $LastChangedBy: hara $
- $LastChangedDate: 2026-08-20 08:44:38 -0700 (Thu, 20 Aug 2026) $
- $LastChangedRevision: 34785 $
+ $LastChangedDate: 2026-12-04 15:58:30 -0800 (Fri, 04 Dec 2026) $
+ $LastChangedRevision: 35077 $
  $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/projects/escapade/quicklook/esc_ql_eph.pro $
 
 </PRE><P>

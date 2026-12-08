@@ -14,7 +14,11 @@
 ;          ALL PLOT/OPLOT keywords  (ie. PSYM,SYMSIZE,LINESTYLE,COLOR,etc.)
 ;          ALL MPLOT keywords
 ;          NSUMS:   array of NSUM keywords.
-;          LINESTYLES:  array of linestyles.
+;          LINESTYLES:  array of linestyles, one per curve.
+;          THICKNESSES: array of line thicknesses, one per curve.
+;             COLOR, LINESTYLE and THICK must be scalars. If one of them is an
+;             array, it is used as COLORS, LINESTYLES or THICKNESSES (unless
+;             that option is also set) and a warning is printed.
 ;    LABELS:  array of text labels.
 ;    LABPOS:  array of positions for LABELS.
 ;    LABFLAG: integer, flag that controls label positioning.
@@ -38,9 +42,9 @@
 ;
 ;CREATED BY:	Davin Larson
 ;FILE:  mplot.pro
-; $LastChangedBy: davin-mac $
-; $LastChangedDate: 2025-10-15 09:02:16 -0700 (Wed, 15 Oct 2025) $
-; $LastChangedRevision: 33758 $
+; $LastChangedBy: nikos $
+; $LastChangedDate: 2026-11-29 14:14:59 -0800 (Sun, 29 Nov 2026) $
+; $LastChangedRevision: 35072 $
 ; $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/general/tplot/mplot.pro $
 ;
 ;-
@@ -93,12 +97,33 @@ extract_tags,stuff,limits
 
 ;printdat,stuff
 
+; PLOT/OPLOT only accept scalars for COLOR, LINESTYLE and THICK. If one of these
+; holds an array, move it to the per-trace option (COLORS, LINESTYLES, THICKNESSES)
+; unless that is already set, and remove the singular option.
+singular_opts = ['color','linestyle','thick']
+plural_opts   = ['colors','linestyles','thicknesses']
+for k=0,n_elements(singular_opts)-1 do begin
+  str_element,stuff,singular_opts[k],value=sval,success=found
+  if found && n_elements(sval) gt 1 then begin
+    str_element,stuff,plural_opts[k],success=pfound
+    if pfound then begin
+      dprint,dlevel=1,"Option '"+singular_opts[k]+"' must be a scalar; ignoring it because '"+plural_opts[k]+"' is set."
+    endif else begin
+      dprint,dlevel=1,"Option '"+singular_opts[k]+"' must be a scalar; using its values as '"+plural_opts[k]+"' instead."
+      str_element,/add,stuff,plural_opts[k],sval
+    endelse
+    str_element,/delete,stuff,singular_opts[k]
+  endif
+endfor
+
 str_element,stuff,'nocolor',value=nocolor
 str_element,stuff,'colors',value=colors
 str_element,stuff,'color_offset',value=color_offset
 str_element,stuff,'nsums',value=nsums & n_nsums = n_elements(nsums) & nsum=1
 str_element,stuff,'linestyles',value=linestyles
 n_linestyles = n_elements(linestyles) & linestyle=0
+str_element,stuff,'thicknesses',value=thicknesses
+n_thicknesses = n_elements(thicknesses)
 str_element,stuff,'labflag',value=labflag
 str_element,stuff,'labels',value=labels
 str_element,stuff,'all_labels',value=all_labels ;pseudo vars only
@@ -325,6 +350,7 @@ for n_=0,n_ind-1 do begin
     c = col[ (n + c_off) mod nc ]
     if n_nsums ne 0 then nsum = nsums[n mod n_nsums]
     if n_linestyles ne 0 then linestyle = linestyles[n mod n_linestyles]
+    if n_thicknesses ne 0 then str_element,/add,oplotstuff,'thick',thicknesses[n mod n_thicknesses]
     xt = x[*,i]
     yt = y[*,n]
     if keyword_set(min_log) && keyword_set(ytype ) then yt = yt > min_log
