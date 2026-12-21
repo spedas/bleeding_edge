@@ -19,8 +19,13 @@ These files are implementations of some of the cribs in the rest of SPEDAS that 
 4. validation
 
 These files are tests of the native implementation. validation/dlm compares its results to the GEOPACK DLM, and validation/speed compares its speed to the DLM.
+Run spd_geopack_test_calendar from validation/ to check calendar and clock handling offline without the GEOPACK DLM.
 
+Calendar and clock inputs
 
+Use integer-valued years, months, days and days of year. Fractional dates give the fill value -1d31 for the affected rows in spd_geopack_epoch with /COMPUTE_EPOCH. They raise an error before spd_geopack_recalc or spd_geopack_recalc_08 changes the saved state.
+
+Hours, minutes and seconds may be fractional. For example, 12.5 hours means 12:30 UTC. RECALC and RECALC_08 carry times across midnight. EPOCH requires each clock component to be in range and their sum to be within the day. It adds the components before truncating to whole milliseconds, so 30.5 seconds is equivalent to 30 seconds and 500 milliseconds.
 
 Coefficient files:
 

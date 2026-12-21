@@ -23,17 +23,17 @@
 ;     help: Print the calling sequence and return.
 ;
 ; Notes:
-;     Calendar ranges: YEAR rounded down (FLOOR) must lie in 0-9999 (year 0
-;     is 1 BCE, as in CDF_EPOCH; negative years are rejected), MONTH in 1-12,
-;     DAY in 1 to the length of that Gregorian month, and DOY in 1-365 (1-366
-;     in leap years). Fractional parts of all components are dropped. Hour, minute and second
-;     are not limited: values outside 0-23, 0-59 and 0-59 (for example hour
-;     24, or seconds of the day) are carried into the date once, and the
-;     IGRF coefficients and the Sun position both use the resulting day.
+;     Year, month, day and day of year must be integer-valued. Year must
+;     be 0-9999 (year 0 is 1 BCE, as in CDF_EPOCH), month 1-12, day within
+;     that Gregorian month and day of year 1-365 (1-366 in leap years).
+;     RECALC and RECALC_08 retain fractional hours, minutes and seconds.
+;     For example, hour 12.5 means 12:30 UTC. Times outside the day are
+;     carried into the date, so the IGRF coefficients and the Sun position
+;     both use the resulting day.
 ;     (The DLM accepts month 13, day 30 of February and DOY 366 of a common
 ;     year, and at hour 24 it uses the next day for the Sun but the given day
 ;     for IGRF.)
-;     A nonfinite or out-of-range calendar component, or a VGSE array of the
+;     An invalid date, a nonfinite clock component or a VGSE array of the
 ;     wrong shape, raises an error before any row updates the state. An
 ;     error raised by a row restores the state saved before the call. For
 ;     arrays the state of the last row with a finite tilt is kept.
@@ -45,8 +45,8 @@
 ;     printed once per session.
 ;
 ; $LastChangedBy: nikos $
-; $LastChangedDate: 2026-12-11 17:52:53 -0800 (Fri, 11 Dec 2026) $
-; $LastChangedRevision: 35087 $
+; $LastChangedDate: 2026-12-18 10:26:57 -0800 (Fri, 18 Dec 2026) $
+; $LastChangedRevision: 35096 $
 ; $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/general/spd_geopack/geopack_files/spd_geopack_recalc.pro $
 ;-
 
@@ -62,7 +62,7 @@ pro spd_geopack_recalc, year, a, b, c, d, e, date = date, tilt = tilt, quiet = q
   if keyword_set(date) then spd_geopack_check_calendar, year, a, b, c, d, e, valid=valid, /calendar_only $
     else spd_geopack_check_calendar, year, a, b, c, d, /doy, valid=valid, /calendar_only
   bad = where(valid eq 0b, nbad)
-  if nbad gt 0 then message, 'Calendar components out of range at element ' + strtrim(bad[0], 2) + $
+  if nbad gt 0 then message, 'Expected integer calendar values in range at element ' + strtrim(bad[0], 2) + $
     (keyword_set(date) ? ': year 0-9999, month 1-12, day within the month.' : ': year 0-9999, day of year within the year.')
   ; Check the shape of VGSE before any row updates the state.
   if n_elements(vgse) gt 1 && n_elements(vgse) ne 3 then begin
@@ -79,8 +79,8 @@ pro spd_geopack_recalc, year, a, b, c, d, e, date = date, tilt = tilt, quiet = q
     message, /reissue_last
   endif
   for k = 0L, nn-1 do begin
-    ; Clipping keeps huge time components out of range without an integer
-    ; overflow; RECALC_CORE rejects dates outside the years 0-9999.
+    ; Keep clock components in double precision. B is the hour unless
+    ; /DATE is set, in which case it is the day of the month.
     yy = long((spd_geopack_value(year, k) > (-1d9)) < 1d9)
     aa = 1L
     bb = 0L
@@ -88,17 +88,17 @@ pro spd_geopack_recalc, year, a, b, c, d, e, date = date, tilt = tilt, quiet = q
     dd = 0L
     ee = 0L
     if n_elements(a) ne 0 then aa = long((spd_geopack_value(a, k) > (-1d9)) < 1d9)
-    if n_elements(b) ne 0 then bb = long((spd_geopack_value(b, k) > (-1d9)) < 1d9)
-    if n_elements(c) ne 0 then cc = long((spd_geopack_value(c, k) > (-1d9)) < 1d9)
-    if n_elements(d) ne 0 then dd = long((spd_geopack_value(d, k) > (-1d9)) < 1d9)
+    if n_elements(b) ne 0 then bb = (spd_geopack_value(b, k) > (-1d9)) < 1d9
+    if n_elements(c) ne 0 then cc = (spd_geopack_value(c, k) > (-1d9)) < 1d9
+    if n_elements(d) ne 0 then dd = (spd_geopack_value(d, k) > (-1d9)) < 1d9
     doy = aa
     hh = bb
     mm = cc
     ss = dd
     if keyword_set(date) then begin
       if n_elements(b) eq 0 then bb = 1L
-      if n_elements(e) ne 0 then ee = long((spd_geopack_value(e, k) > (-1d9)) < 1d9)
-      doy = spd_geopack_day_of_year(yy, aa, bb)
+      if n_elements(e) ne 0 then ee = (spd_geopack_value(e, k) > (-1d9)) < 1d9
+      doy = spd_geopack_day_of_year(yy, aa, long(bb))
       hh = cc
       mm = dd
       ss = ee

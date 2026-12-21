@@ -30,15 +30,15 @@
 ;
 ;LAST MODIFICATION:
 ; $LastChangedBy: hara $
-; $LastChangedDate: 2026-12-04 15:58:30 -0800 (Fri, 04 Dec 2026) $
-; $LastChangedRevision: 35077 $
+; $LastChangedDate: 2026-12-15 13:53:16 -0800 (Tue, 15 Dec 2026) $
+; $LastChangedRevision: 35093 $
 ; $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/projects/escapade/quicklook/esc_ql_eph.pro $
 ;
 ;-
 PRO esc_ql_eph, date, bsp=bsp, verbose=verbose, window=window, gsm=gsm, $
                 trange=trange, path=path, load=load, device=device, png=png, $
                 reset=reset, spk=spk, orbit_only=orbit_only, tpos=tpos, $
-                boundary=boundary, timebar=itbar, wait=t_wait, loiter=loiter, cruise=cruise
+                boundary=boundary, timebar=itbar, wait=t_wait, loiter=loiter, cruise=cruise, test=test
 
   tplot_options, get_opt=topt0
   tlaunch = time_double('2025-11-13/20:55')
@@ -231,7 +231,8 @@ PRO esc_ql_eph, date, bsp=bsp, verbose=verbose, window=window, gsm=gsm, $
         TVLCT, red, green, blue, /get
                 
         tplot, tname, wi=wnum, trange=tspan0, get_plot_pos=tpos
-     ENDIF 
+        dh = tpos[-1, -1] - tpos[1, -1]
+     ENDIF ELSE dh = 0.018 ; <- Tentative
      tplot_options, 'title'
      tplot_options, 'num_lab_min'
      IF tag_exist(topt0, 'charsize', /quiet) THEN tplot_options, 'charsize', topt0.charsize
@@ -321,6 +322,7 @@ PRO esc_ql_eph, date, bsp=bsp, verbose=verbose, window=window, gsm=gsm, $
         ENDIF 
 
         loadct_sd, 48
+        line_colors, 5
         
         PLOTS, b.y[wb, 0], b.y[wb, 1], color=colb, thick=3, noclip=0
         PLOTS, g.y[wg, 0], g.y[wg, 1], color=colg, thick=3, noclip=0
@@ -353,6 +355,15 @@ PRO esc_ql_eph, date, bsp=bsp, verbose=verbose, window=window, gsm=gsm, $
         XYOUTS, 0., 80., '--- Nominal 50 R!DE!N Magnetotail Extent', charsize=chsz*0.9, align=0.5
      
         tpos2 = plot_positions(opt={region: [0., 0., 1., 0.11], ymargin: [5., 2.], xmargin: [10., 3.], charsize: chsz})
+        IF (tpos2[-1, 0] - tpos2[1, 0]) LT dh THEN BEGIN
+           tpos2 = plot_positions(opt={region: [0., 0., 1., 0.11], ymargin: [5., 0.], xmargin: [10., 3.], charsize: chsz})
+           IF (tpos2[-1, 0] - tpos2[1, 0]) LT dh THEN BEGIN
+              ygap = (tpos2[-1, 0] - tpos2[1, 0]) / dh
+              tpos2 = plot_positions(opt={region: [0., 0., 1., 0.11], ymargin: [5., 0.], xmargin: [10., 3.], charsize: chsz}, ygap=TEMPORARY(ygap))
+           ENDIF
+        ENDIF
+        IF KEYWORD_SET(test) THEN dprint, dh, tpos2[-1, 0] - tpos2[1, 0]
+
         tplot_options, get_opt=topt
         options, 'esc_eph_timebar', position=[xw[0], tpos2[1], xw[1], tpos2[3]]
         
@@ -386,7 +397,6 @@ PRO esc_ql_eph, date, bsp=bsp, verbose=verbose, window=window, gsm=gsm, $
 
         region = !p.region
         xmargin = !x.margin
-        ;!p.region = [0., 0.55, 1., 1.]
         !p.region = [0., 0.6, 1., 1.]
         !x.margin = [10., 4.]
         
@@ -394,7 +404,7 @@ PRO esc_ql_eph, date, bsp=bsp, verbose=verbose, window=window, gsm=gsm, $
         ptit = time_string(t0, prec=-1)
         IF time_string(t0, tformat='hh:mm') EQ '00:00' THEN ptit = ptit.replace('/00:00', ' (DOY = ' + time_string(t0, tformat='DOY') + ')')
         PLOT, [0.], [0.], /nodata, xrange=[-2., 2.], yrange=[-2., 2.], /iso, $
-              charsize=chsz, xtitle='Ecliptic X [AU]', ytitle='Ecliptic Y [AU]', title=ptit;, position=[0.156000, 0.967500-0.668*5./8., 0.844000, 0.967500]
+              charsize=chsz, xtitle='Ecliptic X [AU]', ytitle='Ecliptic Y [AU]', title=ptit
 
         OPLOT, earth[0:pday[0]*24., 0], earth[0:pday[0]*24., 1]
         OPLOT, mars[0:pday[1]*24., 0], mars[0:pday[1]*24., 1]
@@ -420,11 +430,6 @@ PRO esc_ql_eph, date, bsp=bsp, verbose=verbose, window=window, gsm=gsm, $
 
         OPLOT, earth[n, 0], earth[n, 1], psym=1
         OPLOT, mars[n, 0], mars[n, 1], psym=1
-
-        ;FOR in=0, N_ELEMENTS(n)-1 DO BEGIN
-        ;   XYOUTS, earth[n[in], 0]+0.02, earth[n[in], 1]+0.02, time_string(months[in], tformat='yy/MM'), /data, charsize=chsz*0.6
-        ;   XYOUTS, mars[n[in], 0]+0.02, mars[n[in], 1]+0.02, time_string(months[in], tformat='yy/MM'), /data, charsize=chsz*0.6
-        ;ENDFOR
 
         n = nn2(tplnt, t0)
         OPLOT, [earth[n, 0]], [earth[n, 1]], psym=symcat(16), symsize=2, color=pcol[0]
@@ -466,13 +471,11 @@ PRO esc_ql_eph, date, bsp=bsp, verbose=verbose, window=window, gsm=gsm, $
         OPLOT, [b.y[nb, 0]], [b.y[nb, 1]], color=2, psym=symcat(12, thick=2), thick=3, symsize=1.5 ; - 0.5*zflg
         OPLOT, [g.y[ng, 0]], [g.y[ng, 1]], color=5, psym=symcat(13, thick=2), thick=3, symsize=1.5 ; - 0.5*zflg
         undefine, symcat(16)
-
         
         mhee = TRANSPOSE(spice_vector_rotate(TRANSPOSE(mars), tplnt, 'ECLIPJ2000', 'HEE'))
         bhee = TRANSPOSE(spice_vector_rotate(TRANSPOSE(b.y),  b.x,   'ECLIPJ2000', 'HEE'))
         ghee = TRANSPOSE(spice_vector_rotate(TRANSPOSE(g.y),  g.x,   'ECLIPJ2000', 'HEE'))
         
-        ;!p.region = [0., 0.125, 1., 0.575]
         !p.region = [0., 0.225, 1., 0.625]
         PLOT, [0.], [0.], /nodata, xrange=[-2., 2.], yrange=[-2., 2.], /iso, $
               charsize=chsz, xtitle='HEE X [AU]', ytitle='HEE Y [AU]', /noerase
@@ -484,12 +487,10 @@ PRO esc_ql_eph, date, bsp=bsp, verbose=verbose, window=window, gsm=gsm, $
         line_colors, 5
 
         n = nn2(tplnt, months)
-        ;OPLOT, mhee[n[0]:n[-1], 0], mhee[n[0]:n[-1], 1]
         loadct2, 62
         PLOTS, mhee[wp, 0], mhee[wp, 1], color=colp, thick=2.5, noclip=0
         TVLCT, red, green, blue
         OPLOT, mhee[n, 0], mhee[n, 1], psym=1;, symsize=2
-        ;FOR in=0, N_ELEMENTS(n)-1 DO XYOUTS, mhee[n[in], 0]+0.02, mhee[n[in], 1]+0.02, time_string(months[in], tformat='yy/MM'), /data, charsize=chsz*0.6
 
         n = nn2(tplnt, t0)
         OPLOT, [1.], [0.], psym=symcat(16), symsize=2, color=pcol[0]
@@ -531,9 +532,18 @@ PRO esc_ql_eph, date, bsp=bsp, verbose=verbose, window=window, gsm=gsm, $
         
         xw = !x.window
         yw = !y.window
-
+        
         tpos2 = plot_positions(ysizes=[0.2, 0.2], ygap=1., opt={region: [0., 0.08, 1., 0.22], ymargin: [5., 2.], xmargin: [10., 4.], charsize: chsz})
+        IF (tpos2[-1, 0] - tpos2[1, 0]) LT dh THEN BEGIN
+           tpos2 = plot_positions(ysizes=[0.2, 0.2], ygap=1., opt={region: [0., 0.08, 1., 0.22], ymargin: [5., 0.], xmargin: [10., 4.], charsize: chsz})
+           IF (tpos2[-1, 0] - tpos2[1, 0]) LT dh THEN BEGIN
+              ygap = (tpos2[-1, 0] - tpos2[1, 0]) / dh
+              tpos2 = plot_positions(ysizes=[0.2, 0.2], ygap=TEMPORARY(ygap), opt={region: [0., 0.08, 1., 0.22], ymargin: [5., 0.], xmargin: [10., 4.], charsize: chsz})
+           ENDIF 
+        ENDIF
+        IF KEYWORD_SET(test) THEN dprint, dh, tpos2[-1, 0] - tpos2[1, 0]
         tplot_options, get_opt=topt
+        
         options, 'earth_timebar', position=[xw[0], tpos2[1, 0], xw[1], tpos2[3, 0]]
         options, 'mars_timebar',  position=[xw[0], tpos2[1, 1], xw[1], tpos2[3, 1]]
         tplot_options, 'region', [0., 0.08, 1., 0.22]
@@ -546,6 +556,14 @@ PRO esc_ql_eph, date, bsp=bsp, verbose=verbose, window=window, gsm=gsm, $
         
         TVLCT, red, green, blue
         tpos2 = plot_positions(opt={region: [0., 0., 1., 0.11], ymargin: [5., 2.], xmargin: [10., 4.], charsize: chsz})
+        IF (tpos2[-1, 0] - tpos2[1, 0]) LT dh THEN BEGIN
+           tpos2 = plot_positions(opt={region: [0., 0., 1., 0.11], ymargin: [5., 0.], xmargin: [10., 4.], charsize: chsz})
+           IF (tpos2[-1, 0] - tpos2[1, 0]) LT dh THEN BEGIN
+              ygap = (tpos2[-1, 0] - tpos2[1, 0]) / dh
+              tpos2 = plot_positions(opt={region: [0., 0., 1., 0.11], ymargin: [5., 0.], xmargin: [10., 4.], charsize: chsz}, ygap=TEMPORARY(ygap))
+           ENDIF
+        ENDIF
+        IF KEYWORD_SET(test) THEN dprint, dh, tpos2[-1, 0] - tpos2[1, 0]
         tplot_options, get_opt=topt
         options, 'esc_eph_timebar', position=[xw[0], tpos2[1], xw[1], tpos2[3]]
         

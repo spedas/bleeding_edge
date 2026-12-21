@@ -26,13 +26,15 @@
 ;         These arguments are outputs with /BREAKDOWN_EPOCH.
 ;
 ; Notes:
-;     /COMPUTE_EPOCH does not normalize components. Each component rounded
-;     down (FLOOR) must lie in its range: year 0-9999 (year 0 is 1 BCE, as in
-;     CDF_EPOCH), month 1-12, day 1 to the length of that month (29 February
-;     only in leap years), day of year 1-365 (1-366 in leap years), hour 0-23,
-;     minute and second 0-59, msec 0-999; fractional parts are then dropped. A
-;     time with any component out of range gives the CDF fill value -1d31 in
-;     its element of EPOCH; the other elements are converted normally. (The
+;     /COMPUTE_EPOCH requires integer-valued dates. Year must be 0-9999
+;     (year 0 is 1 BCE), month 1-12, day within the month and day of year
+;     1-365 (1-366 in leap years). Clock components can be fractional.
+;     Each must be nonnegative and below 24 hours, 60 minutes, 60 seconds
+;     or 1000 milliseconds, respectively. Their sum must be less than a day.
+;     Submillisecond fractions are truncated after addition. For example,
+;     30.5 seconds gives the same time as 30 seconds and 500 milliseconds.
+;     An invalid date or clock gives the CDF fill value -1d31 for that
+;     element of EPOCH. Other elements are converted normally. (The
 ;     DLM returns -1.0 for most such times and normalizes month 0 and
 ;     29 February of a common year.) As in CDF_EPOCH, 9999-12-31
 ;     23:59:59.999 also gives -1d31.
@@ -45,8 +47,8 @@
 ;     help: Print the calling sequence and return.
 ;
 ; $LastChangedBy: nikos $
-; $LastChangedDate: 2026-12-11 17:52:53 -0800 (Fri, 11 Dec 2026) $
-; $LastChangedRevision: 35087 $
+; $LastChangedDate: 2026-12-18 10:26:57 -0800 (Fri, 18 Dec 2026) $
+; $LastChangedRevision: 35096 $
 ; $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/general/spd_geopack/geopack_files/spd_geopack_epoch.pro $
 ;-
 
@@ -93,27 +95,24 @@ pro spd_geopack_epoch, epoch, year, a, b, c, d, e, f, breakdown_epoch = breakdow
     endelse
   endif else begin
     dims = spd_geopack_dims(year, a, b, c, d, e, f, count=nn)
-    if keyword_set(doy) then spd_geopack_check_calendar, year, a, b, c, d, e, /doy, valid=valid $
-      else spd_geopack_check_calendar, year, a, b, c, d, e, f, valid=valid
+    if keyword_set(doy) then spd_geopack_check_calendar, year, a, b, c, d, e, /doy, valid=valid, clock_ms=clock_ms $
+      else spd_geopack_check_calendar, year, a, b, c, d, e, f, valid=valid, clock_ms=clock_ms
     ; Out-of-range components give the fill value instead of a rolled-over time.
     epoch = replicate(-1d31, nn)
     rows = where(valid, n_valid)
     if n_valid gt 0 then begin
       yy = spd_geopack_epoch_part(year, rows, 0L)
       first = spd_geopack_epoch_part(a, rows, 1L)
+      ; Add only whole milliseconds to the CDF timestamp at midnight.
       if keyword_set(doy) then begin
-        cdf_epoch, ep, yy, 1L, 1L, spd_geopack_epoch_part(b, rows, 0L), $
-          spd_geopack_epoch_part(c, rows, 0L), spd_geopack_epoch_part(d, rows, 0L), $
-          spd_geopack_epoch_part(e, rows, 0L), /compute_epoch
+        cdf_epoch, ep, yy, 1L, 1L, 0L, 0L, 0L, 0L, /compute_epoch
         ep = ep + double(first-1L)*86400000d0
-        ; CDF reserves 9999-12-31 23:59:59.999 as its fill value.
-        fill = where(ep eq 315569519999999d0, n_fill)
-        if n_fill gt 0 then ep[fill] = -1d31
       endif else begin
-        cdf_epoch, ep, yy, first, spd_geopack_epoch_part(b, rows, 1L), $
-          spd_geopack_epoch_part(c, rows, 0L), spd_geopack_epoch_part(d, rows, 0L), $
-          spd_geopack_epoch_part(e, rows, 0L), spd_geopack_epoch_part(f, rows, 0L), /compute_epoch
+        cdf_epoch, ep, yy, first, spd_geopack_epoch_part(b, rows, 1L), 0L, 0L, 0L, 0L, /compute_epoch
       endelse
+      ep = ep + clock_ms[rows]
+      ; CDF reserves 9999-12-31 23:59:59.999 as its fill value.
+      ep[where(ep eq 315569519999999d0, /null)] = -1d31
       epoch[rows] = ep
     endif
     epoch = spd_geopack_form(epoch, dims)

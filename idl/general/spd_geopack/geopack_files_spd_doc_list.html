@@ -11,7 +11,7 @@ This page was created by the IDL library routine
 <CODE>mk_html_help2</CODE>.
 <br>
 <P>
-<STRONG>Last modified: </STRONG>Mon Dec 14 15:46:45 2026.<P>
+<STRONG>Last modified: </STRONG>Sun Dec 20 03:15:54 2026.<P>
  
 <HR>
  
@@ -429,13 +429,15 @@ This page was created by the IDL library routine
          These arguments are outputs with /BREAKDOWN_EPOCH.
 
  Notes:
-     /COMPUTE_EPOCH does not normalize components. Each component rounded
-     down (FLOOR) must lie in its range: year 0-9999 (year 0 is 1 BCE, as in
-     CDF_EPOCH), month 1-12, day 1 to the length of that month (29 February
-     only in leap years), day of year 1-365 (1-366 in leap years), hour 0-23,
-     minute and second 0-59, msec 0-999; fractional parts are then dropped. A
-     time with any component out of range gives the CDF fill value -1d31 in
-     its element of EPOCH; the other elements are converted normally. (The
+     /COMPUTE_EPOCH requires integer-valued dates. Year must be 0-9999
+     (year 0 is 1 BCE), month 1-12, day within the month and day of year
+     1-365 (1-366 in leap years). Clock components can be fractional.
+     Each must be nonnegative and below 24 hours, 60 minutes, 60 seconds
+     or 1000 milliseconds, respectively. Their sum must be less than a day.
+     Submillisecond fractions are truncated after addition. For example,
+     30.5 seconds gives the same time as 30 seconds and 500 milliseconds.
+     An invalid date or clock gives the CDF fill value -1d31 for that
+     element of EPOCH. Other elements are converted normally. (The
      DLM returns -1.0 for most such times and normalizes month 0 and
      29 February of a common year.) As in CDF_EPOCH, 9999-12-31
      23:59:59.999 also gives -1d31.
@@ -448,8 +450,8 @@ This page was created by the IDL library routine
      help: Print the calling sequence and return.
 
  $LastChangedBy: nikos $
- $LastChangedDate: 2026-12-11 17:52:53 -0800 (Fri, 11 Dec 2026) $
- $LastChangedRevision: 35087 $
+ $LastChangedDate: 2026-12-18 10:26:57 -0800 (Fri, 18 Dec 2026) $
+ $LastChangedRevision: 35096 $
  $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/general/spd_geopack/geopack_files/spd_geopack_epoch.pro $
 </PRE><P>
 <STRONG>(See <A href="geopack_files/spd_geopack_epoch.pro">general/spd_geopack/geopack_files/spd_geopack_epoch.pro</A>)</STRONG><P>
@@ -978,17 +980,17 @@ This page was created by the IDL library routine
      help: Print the calling sequence and return.
 
  Notes:
-     Calendar ranges: YEAR rounded down (FLOOR) must lie in 0-9999 (year 0
-     is 1 BCE, as in CDF_EPOCH; negative years are rejected), MONTH in 1-12,
-     DAY in 1 to the length of that Gregorian month, and DOY in 1-365 (1-366
-     in leap years). Fractional parts of all components are dropped. Hour, minute and second
-     are not limited: values outside 0-23, 0-59 and 0-59 (for example hour
-     24, or seconds of the day) are carried into the date once, and the
-     IGRF coefficients and the Sun position both use the resulting day.
+     Year, month, day and day of year must be integer-valued. Year must
+     be 0-9999 (year 0 is 1 BCE, as in CDF_EPOCH), month 1-12, day within
+     that Gregorian month and day of year 1-365 (1-366 in leap years).
+     RECALC and RECALC_08 retain fractional hours, minutes and seconds.
+     For example, hour 12.5 means 12:30 UTC. Times outside the day are
+     carried into the date, so the IGRF coefficients and the Sun position
+     both use the resulting day.
      (The DLM accepts month 13, day 30 of February and DOY 366 of a common
      year, and at hour 24 it uses the next day for the Sun but the given day
      for IGRF.)
-     A nonfinite or out-of-range calendar component, or a VGSE array of the
+     An invalid date, a nonfinite clock component or a VGSE array of the
      wrong shape, raises an error before any row updates the state. An
      error raised by a row restores the state saved before the call. For
      arrays the state of the last row with a finite tilt is kept.
@@ -1000,8 +1002,8 @@ This page was created by the IDL library routine
      printed once per session.
 
  $LastChangedBy: nikos $
- $LastChangedDate: 2026-12-11 17:52:53 -0800 (Fri, 11 Dec 2026) $
- $LastChangedRevision: 35087 $
+ $LastChangedDate: 2026-12-18 10:26:57 -0800 (Fri, 18 Dec 2026) $
+ $LastChangedRevision: 35096 $
  $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/general/spd_geopack/geopack_files/spd_geopack_recalc.pro $
 </PRE><P>
 <STRONG>(See <A href="geopack_files/spd_geopack_recalc.pro">general/spd_geopack/geopack_files/spd_geopack_recalc.pro</A>)</STRONG><P>

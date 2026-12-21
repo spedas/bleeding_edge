@@ -11,7 +11,7 @@ This page was created by the IDL library routine
 <CODE>mk_html_help2</CODE>.
 <br>
 <P>
-<STRONG>Last modified: </STRONG>Mon Dec 14 15:46:45 2026.<P>
+<STRONG>Last modified: </STRONG>Sun Dec 20 03:15:54 2026.<P>
  
 <HR>
  
@@ -209,8 +209,7 @@ This page was created by the IDL library routine
      spd_geopack_check_calendar
 
  Purpose:
-     Check all supplied calendar components before converting them to
-     integers or updating the state for the first time in a batch.
+     Check supplied dates and times before updating the state in a batch.
      A nonfinite supplied component raises an error.
 
  Calling Sequence:
@@ -221,19 +220,16 @@ This page was created by the IDL library routine
      doy: The second argument is the day of year; the remaining arguments
          move one position forward.
      count: Number of times (the largest element count of the components).
-     valid: Output byte array, one element per time: 1 where every supplied
-         component lies in its range. Ranges apply to the integer part
-         (floor) of each value: year 0-9999 (the CDF_EPOCH range; year 0 is
-         1 BCE), month 1-12, day 1 to the length of that Gregorian month,
-         day of year 1-365 or 1-366, hour 0-23, minute and second 0-59 and
-         msec 0-999. Omitted components take the defaults month 1, day 1
-         and zero time, which are valid.
+     valid: Output byte mask for valid dates and times. Year, month, day
+         and day of year must be integer-valued. Clock components may be
+         fractional. Their sum must fall within the specified day.
+     clock_ms: Whole milliseconds since midnight for valid EPOCH rows.
      calendar_only: Check only year, month, day and day of year; any finite
          hour, minute, second and msec are accepted.
 
  $LastChangedBy: nikos $
- $LastChangedDate: 2026-12-11 17:52:53 -0800 (Fri, 11 Dec 2026) $
- $LastChangedRevision: 35087 $
+ $LastChangedDate: 2026-12-18 10:26:57 -0800 (Fri, 18 Dec 2026) $
+ $LastChangedRevision: 35096 $
  $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/general/spd_geopack/geopack_files/helper_functions/spd_geopack_check_calendar.pro $
 </PRE><P>
 <STRONG>(See <A href="helper_functions/spd_geopack_check_calendar.pro">general/spd_geopack/geopack_files/helper_functions/spd_geopack_check_calendar.pro</A>)</STRONG><P>

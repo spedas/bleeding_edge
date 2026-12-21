@@ -3,8 +3,7 @@
 ;     spd_geopack_check_calendar
 ;
 ; Purpose:
-;     Check all supplied calendar components before converting them to
-;     integers or updating the state for the first time in a batch.
+;     Check supplied dates and times before updating the state in a batch.
 ;     A nonfinite supplied component raises an error.
 ;
 ; Calling Sequence:
@@ -15,24 +14,31 @@
 ;     doy: The second argument is the day of year; the remaining arguments
 ;         move one position forward.
 ;     count: Number of times (the largest element count of the components).
-;     valid: Output byte array, one element per time: 1 where every supplied
-;         component lies in its range. Ranges apply to the integer part
-;         (floor) of each value: year 0-9999 (the CDF_EPOCH range; year 0 is
-;         1 BCE), month 1-12, day 1 to the length of that Gregorian month,
-;         day of year 1-365 or 1-366, hour 0-23, minute and second 0-59 and
-;         msec 0-999. Omitted components take the defaults month 1, day 1
-;         and zero time, which are valid.
+;     valid: Output byte mask for valid dates and times. Year, month, day
+;         and day of year must be integer-valued. Clock components may be
+;         fractional. Their sum must fall within the specified day.
+;     clock_ms: Whole milliseconds since midnight for valid EPOCH rows.
 ;     calendar_only: Check only year, month, day and day of year; any finite
 ;         hour, minute, second and msec are accepted.
 ;
 ; $LastChangedBy: nikos $
-; $LastChangedDate: 2026-12-11 17:52:53 -0800 (Fri, 11 Dec 2026) $
-; $LastChangedRevision: 35087 $
+; $LastChangedDate: 2026-12-18 10:26:57 -0800 (Fri, 18 Dec 2026) $
+; $LastChangedRevision: 35096 $
 ; $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/general/spd_geopack/geopack_files/helper_functions/spd_geopack_check_calendar.pro $
 ;-
 
+; Map fractional dates and values outside the CDF year range to an invalid
+; integer. Bound the conversion so even very large inputs cannot overflow.
+function spd_geopack_calendar_integer, component, count
+  compile_opt idl2
+  value = spd_geopack_components(component, count)
+  part = long((value > 0d0) < 9999d0)
+  part[where(value ne part, /null)] = -1L
+  return, part
+end
+
 pro spd_geopack_check_calendar, year, a, b, c, d, e, f, doy = doy, count = count, valid = valid, $
-    calendar_only = calendar_only
+    calendar_only = calendar_only, clock_ms = clock_ms
   compile_opt idl2
   foreach component, list(year, a, b, c, d, e, f) do begin
     if n_elements(component) gt 0 && min(finite(double(component))) eq 0 then $
@@ -45,10 +51,7 @@ pro spd_geopack_check_calendar, year, a, b, c, d, e, f, doy = doy, count = count
     valid = bytarr(0)
     return
   endif
-  ; Integer parts of the components, one per time.
-  ; Clip before FLOOR so that huge values stay out of range without an
-  ; integer-conversion overflow.
-  yy = floor((spd_geopack_components(year, count) > (-1d9)) < 1d9, /l64)
+  yy = spd_geopack_calendar_integer(year, count)
   if keyword_set(doy) then begin
     clock = list(b, c, d, e)
   endif else clock = list(c, d, e, f)
@@ -56,29 +59,38 @@ pro spd_geopack_check_calendar, year, a, b, c, d, e, f, doy = doy, count = count
   valid = (yy ge 0LL) and (yy le 9999LL)
   if keyword_set(doy) then begin
     if n_elements(a) gt 0 then begin
-      dd = floor((spd_geopack_components(a, count) > (-1d9)) < 1d9, /l64)
+      dd = spd_geopack_calendar_integer(a, count)
       valid and= (dd ge 1LL) and (dd le 365LL + leap)
     endif
   endif else begin
     mm = replicate(1LL, count)
-    if n_elements(a) gt 0 then mm = floor((spd_geopack_components(a, count) > (-1d9)) < 1d9, /l64)
+    if n_elements(a) gt 0 then mm = spd_geopack_calendar_integer(a, count)
     month_ok = (mm ge 1LL) and (mm le 12LL)
     valid and= month_ok
     if n_elements(b) gt 0 then begin
       lengths = [31LL, 28LL, 31LL, 30LL, 31LL, 30LL, 31LL, 31LL, 30LL, 31LL, 30LL, 31LL]
       dim = lengths[((mm-1LL) > 0LL) < 11LL] + (leap and (mm eq 2LL))
-      dd = floor((spd_geopack_components(b, count) > (-1d9)) < 1d9, /l64)
+      dd = spd_geopack_calendar_integer(b, count)
       valid and= (dd ge 1LL) and (dd le dim)
     endif
   endelse
   if ~keyword_set(calendar_only) then begin
-    limits = [23LL, 59LL, 59LL, 999LL]
+    limits = [24d0, 60d0, 60d0, 1000d0]
+    scales = [3600000d0, 60000d0, 1000d0, 1d0]
+    clock_ms = dblarr(count)
     for k = 0L, 3L do begin
       if n_elements(clock[k]) gt 0 then begin
-        value = floor((spd_geopack_components(clock[k], count) > (-1d9)) < 1d9, /l64)
-        valid and= (value ge 0LL) and (value le limits[k])
+        value = spd_geopack_components(clock[k], count)
+        in_range = (value ge 0d0) and (value lt limits[k])
+        valid and= in_range
+        value[where(~in_range, /null)] = 0d0
+        clock_ms += value * scales[k]
       endif
     endfor
+    valid and= clock_ms lt 86400000d0
+    ; Truncate once, allowing for roundoff such as 1.001 s just below
+    ; 1001 ms. Keep the last millisecond inside the day.
+    clock_ms = floor((clock_ms + clock_ms * (machar(/double)).eps) < 86399999d0)
   endif
   valid = byte(valid)
 end

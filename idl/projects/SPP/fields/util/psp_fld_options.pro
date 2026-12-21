@@ -170,6 +170,61 @@ pro psp_fld_options, type = type, level = level
     endif
   endif
 
+  ; MARK: Level 2 RFS LFR
+
+  if type eq 'rfs_lfr' and level eq 2 then begin
+    scm_autos = ['ch0_SCM', 'ch1_SCM']
+
+    ; Make a noise floor-subtracted plot for each SCM auto variable
+
+    foreach scm_auto, scm_autos do begin
+      scm_auto_tname = 'psp_fld_l2_rfs_lfr_auto_averages_' + scm_auto
+
+      get_data, scm_auto_tname, data = d, lim = lim
+
+      if size(/type, d) eq 8 then begin
+        scm_floor = rebin(reform(median(d.y, dim = 1), 1, 64), $
+          n_elements(d.x), 64)
+
+        store_data, scm_auto_tname + '_dB', $
+          data = {x: d.x, $
+            y: 10d * alog10(d.y / scm_floor), $
+            v: d.v}, lim = lim
+
+        options, scm_auto_tname + '_dB', 'spec', 1
+        options, scm_auto_tname + '_dB', 'ylog', 1
+        options, scm_auto_tname + '_dB', 'zlog', 0
+        options, scm_auto_tname + '_dB', 'ztitle', 'dB'
+
+        options, scm_auto_tname + '_dB', 'zrange', [0, 3]
+      endif
+    endforeach
+
+    ; Get coherence and phase for SCM-antenna cross spectra variables
+
+    scm_cross_gain_tnames = tnames('*rfs*cross*im*SCM*gain')
+
+    foreach scm_cross_gain_tname, scm_cross_gain_tnames do begin
+      ; split the string by underscores, extract the third to last and second to last substrings
+      tname_split = scm_cross_gain_tname.split('_')
+      a0_src = tname_split[-3]
+      a1_src = tname_split[-2]
+
+      a0_name = 'psp_fld_l2_rfs_lfr_auto_averages_ch0_' + a0_src
+      a1_name = 'psp_fld_l2_rfs_lfr_auto_averages_ch1_' + a1_src
+
+      im_name = 'psp_fld_l2_rfs_lfr_cross_im_' + a0_src + '_' + a1_src
+      re_name = 'psp_fld_l2_rfs_lfr_cross_re_' + a0_src + '_' + a1_src
+
+      nsum_tplot_name = 'psp_fld_l2_rfs_lfr_cross_im_' + a0_src + '_' + a1_src + '_nsum'
+
+      spp_fld_rfs_coher_phase, sig_co = sig_co, sigma = sigma, $
+        rfs_tplot_names = {a0: a0_name, a1: a1_name, re: re_name, im: im_name}, $
+        suffix = '_' + a0_src + '_' + a1_src, corrected = corrected, lfr_only = lfr_only, $
+        lusee = lusee, nsum_tplot_name = nsum_tplot_name
+    endforeach
+  endif
+
   ; MARK: Level 2 TDS
 
   if type eq 'tds_wf' and level eq 2 then begin

@@ -24,8 +24,8 @@
 ;
 ;
 ; $LastChangedBy: nikos $
-; $LastChangedDate: 2023-10-05 10:06:20 -0700 (Thu, 05 Oct 2023) $
-; $LastChangedRevision: 32173 $
+; $LastChangedDate: 2026-12-19 21:29:20 -0800 (Sat, 19 Dec 2026) $
+; $LastChangedRevision: 35098 $
 ; $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/projects/goesr/goesr_overview_plot.pro $
 ;-
 
@@ -152,7 +152,7 @@ pro goesr_overview_plot, date = date, probe = probe_in, directory = directory, d
     cotrans, goesgsm, goessm, /GSM2SM
   endif else begin
     dprint, 'No lacation data found. No png files will be created.'
-    createpngfiles=0  ; if there is no location data, do not create png files
+    ;createpngfiles=0  ; if there is no location data, do not create png files
   endelse
 
   if tnames(goesgsm) ne '' && igp_test() eq 1 then begin
