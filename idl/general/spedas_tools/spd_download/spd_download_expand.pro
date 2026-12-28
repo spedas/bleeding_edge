@@ -7,32 +7,40 @@
 ;  by downloading and parsing remote index file.
 ;
 ;Calling Sequence:
-;  spd_download_extract, url, last_version=last_version
+;  spd_download_expand, url, last_version=last_version
 ;
 ;Input:
 ;  url:  String array of URLs to remote files.
 ;  last_version:  Flag to only use the last file in a lexically sorted list 
 ;                 when wildcards result in multiple matches. 
+;  cloud_root:  Bucket URL for S3 listings, supplied by spd_download_cloud.
 ;
 ;Output:
 ;  url:  String array of matching remote files or empty string if no matches are found.
+;  request_index:  Original input index for each match, including exact names.
+;  list_failed:  Flags requests whose primary index could not be checked.
 ;
 ;Notes:
 ;
 ;
 ;$LastChangedBy: nikos $
-;$LastChangedDate: 2019-04-25 15:32:56 -0700 (Thu, 25 Apr 2019) $
-;$LastChangedRevision: 27093 $
+;$LastChangedDate: 2026-12-22 12:43:03 -0800 (Tue, 22 Dec 2026) $
+;$LastChangedRevision: 35100 $
 ;$URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/general/spedas_tools/spd_download/spd_download_expand.pro $
 ;
 ;-
 
-pro spd_download_expand, url, last_version=last_version, ssl_verify_peer=ssl_verify_peer, ssl_verify_host=ssl_verify_host, _extra=_extra
+pro spd_download_expand, url, last_version=last_version, ssl_verify_peer=ssl_verify_peer, $
+    ssl_verify_host=ssl_verify_host, request_index=request_index, list_failed=list_failed, $
+    cloud_root=cloud_root, _extra=_extra
 
     compile_opt idl2, hidden
 
 
 ;find instances of wildcards
+track = arg_present(request_index)
+if track then request_index = lindgen(n_elements(url))
+if arg_present(list_failed) then list_failed = bytarr(n_elements(url))
 wild = stregex(url, '[]*?[]',/bool)
 
 ;no need to query if there are no wildcards
@@ -59,20 +67,28 @@ if n_remote gt 0 then begin
   unique_bases = url_base[uniq(url_base, sort(url_base))]
   
   for i=0, n_elements(unique_bases)-1 do begin
+    base_idx = where(url_base eq unique_bases[i], n_bases)
     
-    ;download index file for current base
-    current = spd_download_file(url=unique_bases[i], /string_array, ssl_verify_peer=ssl_verify_peer, ssl_verify_host=ssl_verify_host, /disable_cdfcheck, _extra=_extra)
-    
-    ;extract URLs from index file
-    links = spd_download_extract(current,/relative,/normal,no_parent=unique_bases[i])
+    if keyword_set(cloud_root) then begin
+      prefix = strmid(unique_bases[i], strlen(cloud_root))
+      links = spd_download_s3_list(cloud_root, prefix, ssl_verify_peer=ssl_verify_peer, ssl_verify_host=ssl_verify_host)
+      if array_equal(links, '') then continue
+    endif else begin
+      current = spd_download_file(url=unique_bases[i], /string_array, http_status=status, $
+        ssl_verify_peer=ssl_verify_peer, ssl_verify_host=ssl_verify_host, /disable_cdfcheck, _extra=_extra)
+      ; An unavailable server or access error does not establish a missing file.
+      if arg_present(list_failed) && (status lt 200 || status ge 300) && status ne 404 && status ne 410 then begin
+        list_failed[remote_idx[base_idx]] = 1
+        continue
+      endif
+      links = spd_download_extract(current,/relative,/normal,no_parent=unique_bases[i])
+    endelse
   
     ;perform searches for this base by looping over its instances
-    base_idx = where(url_base eq unique_bases[i], n_bases) 
-  
     for k=0, n_bases-1 do begin
   
       ;compare retrieved list with requested file pattern
-      matches = where( strmatch(links, filenames[base_idx[k]], /fold_case), n_matches)
+      matches = where(strmatch(links, filenames[base_idx[k]], fold_case=~keyword_set(cloud_root)), n_matches)
   
       if n_matches eq 0 then continue
   
@@ -83,6 +99,7 @@ if n_remote gt 0 then begin
   
       ;aggregate matches
       all_matches = array_concat( unique_bases[i] + links[matches], all_matches)
+      if track then indices = array_concat(replicate(remote_idx[base_idx[k]], n_elements(matches)), indices)
   
     endfor
   
@@ -106,7 +123,8 @@ for i=0, n_local-1 do begin
   endif
 
   ;aggregate matches
-  all_matches = array_concat(matches, all_matches) 
+  all_matches = array_concat(matches, all_matches)
+  if track then indices = array_concat(replicate(local_idx[i], n_elements(matches)), indices)
 
 endfor
 
@@ -117,13 +135,16 @@ regular_idx = where(~wild, n_regular)
 
 if n_regular gt 0 then begin
   all_matches = array_concat(url[regular_idx], all_matches)
+  if track then indices = array_concat(regular_idx, indices)
 endif
 
 ;replace input with aggregated results
 if undefined(all_matches) then begin
   url = ''
+  if track then request_index = !null
 endif else begin
   url = all_matches
+  if track then request_index = indices
 endelse
 
 

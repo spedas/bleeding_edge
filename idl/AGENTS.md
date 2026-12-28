@@ -2,6 +2,7 @@
 related_files:
   - projects/AGENTS.md
   - general/AGENTS.md
+  - general/spedas_tools/AGENTS.md
   - spedas_gui/AGENTS.md
   - external/AGENTS.md
   - projects/themis/AGENTS.md
@@ -88,6 +89,8 @@ a name plus pointers to the data, limits and dlimits.
   (`general/spedas_tools/spd_download/spd_download.pro`) fetches them, and
   `spd_cdf2tplot` (`general/CDF/spd_cdf2tplot.pro`) stores CDF contents as
   tplot variables.
+- For public S3 archives, `spd_download` accepts `cloud_source` and
+  `cloud_download`. See `general/spedas_tools/AGENTS.md` for fallback behavior.
 - Mission settings such as the data server live in system variables set by an
   init routine (for example `!themis`, set by `thm_init`).
 - Conventions differ by mission. THEMIS uses one shared load engine (see

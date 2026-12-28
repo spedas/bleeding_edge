@@ -11,7 +11,7 @@ This page was created by the IDL library routine
 <CODE>mk_html_help2</CODE>.
 <br>
 <P>
-<STRONG>Last modified: </STRONG>Sun Dec 20 03:15:54 2026.<P>
+<STRONG>Last modified: </STRONG>Tue Dec 22 15:45:54 2026.<P>
  
 <HR>
  
@@ -24,6 +24,7 @@ This page was created by the IDL library routine
 <LI><A HREF="#SPD_COPY_FILE">SPD_COPY_FILE</A>
 <LI><A HREF="#SPD_DOWNLOAD">SPD_DOWNLOAD</A>
 <LI><A HREF="#SPD_DOWNLOAD_CALLBACK">SPD_DOWNLOAD_CALLBACK</A>
+<LI><A HREF="#SPD_DOWNLOAD_CLOUD">SPD_DOWNLOAD_CLOUD</A>
 <LI><A HREF="#SPD_DOWNLOAD_EXPAND">SPD_DOWNLOAD_EXPAND</A>
 <LI><A HREF="#SPD_DOWNLOAD_EXTRACT">SPD_DOWNLOAD_EXTRACT</A>
 <LI><A HREF="#SPD_DOWNLOAD_FILE">SPD_DOWNLOAD_FILE</A>
@@ -146,7 +147,7 @@ Purpose:
 
 
 Calling Sequence:
-  
+
     paths = spd_download( [remote_file=remote_file] | [,remote_path=remote_path]
                           [,local_file=local_file]  [,local_path=local_path] ... )
 
@@ -154,10 +155,10 @@ Calling Sequence:
 Example Usage:
 
   Download file to current directory
-  ------------------------------------  
-    ;&quot;file.dat&quot; will be placed in current directory 
+  ------------------------------------
+    ;&quot;file.dat&quot; will be placed in current directory
     paths = spd_download( remote_file='http://www.example.com/file.dat' )
-  
+
   Download file to specific location
   ------------------------------------
     ;remote file downloaded to &quot;c:\data\file.dat&quot;
@@ -172,7 +173,7 @@ Example Usage:
                           remote_path = 'http://www.example.com/', $
                           local_path = 'c:\data\')
 
- 
+
 Input:
 
   Specifying File names
@@ -181,9 +182,9 @@ Input:
     remote_path:  String consisting of a common URL base for all remote files
 
       -The full remote URL(s) will be:  remote_path + remote_file
-      -If no url scheme is recognized (e.g. 'http') then it is 
+      -If no url scheme is recognized (e.g. 'http') then it is
        assumed that the url is a path to a local resource (e.g. /mount/data/)
-  
+
     local_file:  String or string array of local destination file names
     local_path:  String consisting of a common local path for all local files
 
@@ -196,7 +197,17 @@ Input:
 
   Download Options
   ---------------------
-    last_version:  Flag to only download the last in file in a lexically sorted 
+    cloud_download:  0 (default) uses the original source, 1 tries the cloud
+      for each missing request, 2 uses only the cloud. /no_download and
+      /no_server still select local files. /force_download controls refresh.
+    cloud_source:  Public bucket and product prefix, for example
+      {type:'aws', url:'https://archive.data.noaa.gov/satellite-spaceweather/', $
+       dir:'GOES-R/GOES-19/MAG/magn-l2-avg1m/'}
+      Use relative remote_file names such as '2026/12/dn_*_g19_d20261218_v*.nc'.
+      Both sources share this relative path under local_path. Credentials
+      and custom headers for the original server are not sent to the cloud.
+
+    last_version:  Flag to only download the last in file in a lexically sorted
                    list when multiple matches are found using wildcards
     no_update:  Flag to not overwrite existing file
     force_download:  Flag to always overwrite existing file
@@ -206,13 +217,13 @@ Input:
 
     file_mode:  Bit mask specifying permissions for new files (see file_chmod)
     dir_mode:  Bit mask specifying permissions for new directories (see file_chmod)
-    
+
     no_wildcards: assume no wild cards in the requested url/filename
-    
+
     ssl_verify_peer: set this to verify the authenticity of the peer's SSL certificate (HTTPS)
     ssl_verify_host: set this to verify the authenticity of the server certificate (HTTPS)
-    
-    disable_cdfcheck: Useful for large files 
+
+    disable_cdfcheck: Useful for large files
 
   IDLnetURL Properties
   ---------------------
@@ -221,7 +232,7 @@ Input:
     Some examples are:
     ------------------
       url_query
-      url_username       
+      url_username
       url_password
       url_port
       proxy_hostname
@@ -237,7 +248,7 @@ Input:
     local_data_dir:  mapped to local_path
     remote_data_dir:  mapped to remote_path
     no_server:  mapped to no_download
-    no_clobber:  mapped to no_update    
+    no_clobber:  mapped to no_update
     valid_only:  only return paths to files that exist (ideally this would be default)
 
 
@@ -247,13 +258,13 @@ Output:
 
 Notes:
   -unsupported file_retrieve keywords:
-     progress, preserve_mtime, progobj, ignore_filesize, 
+     progress, preserve_mtime, progobj, ignore_filesize,
      ignore_filedate, archive_ext, archive_dir, min_age_limit
+  -new (2026-12-22): Now supports AWS downloads as a secondary cloud source (GOES-R).
 
-
-$LastChangedBy: jwl $
-$LastChangedDate: 2026-09-29 14:48:30 -0700 (Tue, 29 Sep 2026) $
-$LastChangedRevision: 34921 $
+$LastChangedBy: nikos $
+$LastChangedDate: 2026-12-22 12:43:03 -0800 (Tue, 22 Dec 2026) $
+$LastChangedRevision: 35100 $
 $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/general/spedas_tools/spd_download/spd_download.pro $
 
 </PRE><P>
@@ -263,7 +274,7 @@ $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/general/spe
 <A NAME="SPD_DOWNLOAD_CALLBACK">
 <H2>SPD_DOWNLOAD_CALLBACK</H2></A>
 <A HREF="#SPD_DOWNLOAD">[Previous Routine]</A>
-<A HREF="#SPD_DOWNLOAD_EXPAND">[Next Routine]</A>
+<A HREF="#SPD_DOWNLOAD_CLOUD">[Next Routine]</A>
 <A HREF="#ROUTINELIST">[List of Routines]</A>
 <PRE>
 Procedure:
@@ -309,9 +320,48 @@ $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/general/spe
 <STRONG>(See <A href="spd_download/spd_download_callback.pro">general/spedas_tools/spd_download/spd_download_callback.pro</A>)</STRONG><P>
 <HR>
  
+<A NAME="SPD_DOWNLOAD_CLOUD">
+<H2>SPD_DOWNLOAD_CLOUD</H2></A>
+<A HREF="#SPD_DOWNLOAD_CALLBACK">[Previous Routine]</A>
+<A HREF="#SPD_DOWNLOAD_EXPAND">[Next Routine]</A>
+<A HREF="#ROUTINELIST">[List of Routines]</A>
+<PRE>
+ Function:
+       spd_download_cloud
+
+ Purpose:
+   Resolve relative spd_download requests against a primary source
+   and a public cloud archive. Keep the local path independent of the source.
+
+ Input:
+   mode: 1 for primary with cloud fallback, 2 for cloud only.
+   source: {type:'aws', url:'https://host/bucket/', dir:'product/'}
+   remote_path, remote_file, last_version, no_wildcards: see spd_download.
+
+ Output:
+   One record per match in request order. A blank primary URL requests
+   cloud only. Two blank URLs leave the original pattern for local search.
+   Exact primary files have a cloud URL for a possible HTTP 404/410.
+
+
+ Notes:
+   This is needed for cloud downloads.
+   Currently (2026-12-22) it supports only Amazon AWS and has been tested for GOES-R files.
+   In the future it could support other cloud services.
+
+
+$LastChangedBy: nikos $
+$LastChangedDate: 2026-12-22 12:43:03 -0800 (Tue, 22 Dec 2026) $
+$LastChangedRevision: 35100 $
+$URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/general/spedas_tools/spd_download/spd_download_cloud.pro $
+
+</PRE><P>
+<STRONG>(See <A href="spd_download/spd_download_cloud.pro">general/spedas_tools/spd_download/spd_download_cloud.pro</A>)</STRONG><P>
+<HR>
+ 
 <A NAME="SPD_DOWNLOAD_EXPAND">
 <H2>SPD_DOWNLOAD_EXPAND</H2></A>
-<A HREF="#SPD_DOWNLOAD_CALLBACK">[Previous Routine]</A>
+<A HREF="#SPD_DOWNLOAD_CLOUD">[Previous Routine]</A>
 <A HREF="#SPD_DOWNLOAD_EXTRACT">[Next Routine]</A>
 <A HREF="#ROUTINELIST">[List of Routines]</A>
 <PRE>
@@ -323,22 +373,25 @@ Purpose:
   by downloading and parsing remote index file.
 
 Calling Sequence:
-  spd_download_extract, url, last_version=last_version
+  spd_download_expand, url, last_version=last_version
 
 Input:
   url:  String array of URLs to remote files.
   last_version:  Flag to only use the last file in a lexically sorted list 
                  when wildcards result in multiple matches. 
+  cloud_root:  Bucket URL for S3 listings, supplied by spd_download_cloud.
 
 Output:
   url:  String array of matching remote files or empty string if no matches are found.
+  request_index:  Original input index for each match, including exact names.
+  list_failed:  Flags requests whose primary index could not be checked.
 
 Notes:
 
 
 $LastChangedBy: nikos $
-$LastChangedDate: 2019-04-25 15:32:56 -0700 (Thu, 25 Apr 2019) $
-$LastChangedRevision: 27093 $
+$LastChangedDate: 2026-12-22 12:43:03 -0800 (Tue, 22 Dec 2026) $
+$LastChangedRevision: 35100 $
 $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/general/spedas_tools/spd_download/spd_download_expand.pro $
 
 </PRE><P>
@@ -438,6 +491,7 @@ Input:
 
   progress_object:  Status update object
   disable_cdfcheck: Useful for large files
+  http_status:  Output HTTP response code, or zero if no request was made.
   _extra:  Any idlneturl property (except callback_*) can be passed via _extra
 
 
@@ -455,9 +509,9 @@ Notes:
   -checks contents of &quot;http_proxy&quot; environment variable for proxy server
 
 
-$LastChangedBy: davin-mac $
-$LastChangedDate: 2026-02-16 14:44:40 -0800 (Mon, 16 Feb 2026) $
-$LastChangedRevision: 34156 $
+$LastChangedBy: nikos $
+$LastChangedDate: 2026-12-22 12:43:03 -0800 (Tue, 22 Dec 2026) $
+$LastChangedRevision: 35100 $
 $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/general/spedas_tools/spd_download/spd_download_file.pro $
 
 </PRE><P>

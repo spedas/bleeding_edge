@@ -15,8 +15,8 @@
 ;
 ;
 ; $LastChangedBy: nikos $
-; $LastChangedDate: 2020-12-21 10:57:20 -0800 (Mon, 21 Dec 2020) $
-; $LastChangedRevision: 29545 $
+; $LastChangedDate: 2026-12-22 12:43:03 -0800 (Tue, 22 Dec 2026) $
+; $LastChangedRevision: 35100 $
 ; $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/projects/goesr/goesr_read_config.pro $
 ;-
 
@@ -69,15 +69,16 @@ function goesr_read_config, header = hhh
       Endif
     Endif
   Endif; Else message, /info, 'NO APP_USER_DIR'
-  ;check for slashes, add if necessary
-  temp_string = strtrim(!goesr.local_data_dir, 2)
-  ll = strmid(temp_string, strlen(temp_string)-1, 1)
-  If(ll Ne '/' And ll Ne '\') Then temp_string = temp_string+'/'
-  !goesr.local_data_dir = temporary(temp_string)
-  temp_string = strtrim(!goesr.remote_data_dir, 2)
-  ll = strmid(temp_string, strlen(temp_string)-1, 1)
-  If(ll Ne '/' And ll Ne '\') Then temp_string = temp_string+'/'
-  !goesr.remote_data_dir = temporary(temp_string)
+  ; Normalize only the returned configuration. Older files have no cloud fields.
+  if is_struct(otp) then begin
+    foreach field, ['local_data_dir', 'remote_data_dir', 'cloud_url', 'cloud_dir'] do begin
+      if ~tag_exist(otp, field, index = index) then continue
+      directory = otp.(index)
+      if directory eq '' then continue
+      ll = strmid(directory, strlen(directory)-1, 1)
+      if (ll ne '/') && (ll ne '\') then otp.(index) = directory + '/'
+    endforeach
+  endif
 
   Return, otp
 end

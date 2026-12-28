@@ -12,10 +12,13 @@
 ;       remote_data_dir: location of the data on the remote machine
 ;       no_color_setup: skip setting up the graphics configuration
 ;
+;       For GOES-R MAG and SEISS, !goesr.cloud_download selects the legacy
+;       server (0), cloud fallback (1), or cloud only (2, default).
+;       cloud_url is the bucket endpoint and cloud_dir is its GOES-R prefix.
 ;
 ; $LastChangedBy: nikos $
-; $LastChangedDate: 2023-02-02 07:46:23 -0800 (Thu, 02 Feb 2023) $
-; $LastChangedRevision: 31461 $
+; $LastChangedDate: 2026-12-22 12:43:03 -0800 (Tue, 22 Dec 2026) $
+; $LastChangedRevision: 35100 $
 ; $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/projects/goesr/goesr_init.pro $
 ;-
 
@@ -24,34 +27,34 @@ pro goesr_init, reset=reset, local_data_dir=local_data_dir, remote_data_dir=remo
   compile_opt idl2
 
   defsysv,'!goesr',exists=exists
-  if not keyword_set(exists) then begin
-    defsysv,'!goesr',  file_retrieve(/structure_format)
+  if exists && ~keyword_set(reset) then begin
+    if !goesr.init ne 0 then return
   endif
 
-  if keyword_set(reset) then !goesr.init=0
+  ; Extend only !goesr. Other missions share file_retrieve's structure.
+  settings = create_struct(file_retrieve(/structure_format), $
+    'cloud_download', 2, 'cloud_type', 'aws', $
+    'cloud_url', 'https://archive.data.noaa.gov/satellite-spaceweather/', 'cloud_dir', 'GOES-R/')
+  default_remote = 'https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/'
+  settings.local_data_dir = spd_default_local_data_dir() + 'goesr' + path_sep()
+  settings.remote_data_dir = default_remote
 
-  if !goesr.init ne 0 then return
-
-  !goesr = file_retrieve(/structure_format)
-  ;Read saved values from file
-  ftest = goesr_read_config()
-  If(size(ftest, /type) Eq 8) && ~keyword_set(reset) Then Begin
-    !goesr.local_data_dir = ftest.local_data_dir
-    !goesr.remote_data_dir = ftest.remote_data_dir
-    !goesr.no_download = ftest.no_download
-    !goesr.no_update = ftest.no_update
-    !goesr.downloadonly = ftest.downloadonly
-    !goesr.verbose = ftest.verbose
-  Endif else begin; use defaults
-    if keyword_set(reset) then begin
-      print,'Resetting GOES-R to default configuration'
-    endif else begin
-      print,'No GOES-R config found...creating default configuration'
-    endelse
-    !goesr.local_data_dir  = spd_default_local_data_dir() + 'goesr' + path_sep()
-    ;https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/magn-l2-hires/2020/
-    !goesr.remote_data_dir = 'https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/'
+  if keyword_set(reset) then begin
+    print,'Resetting GOES-R to default configuration'
+  endif else begin
+    saved = goesr_read_config()
+    if is_struct(saved) then begin
+      ; Keep the new defaults for older NOAA configurations, but respect mirrors.
+      struct_assign, saved, settings, /nozero
+      if ~tag_exist(saved, 'cloud_download') && settings.remote_data_dir ne default_remote then settings.cloud_download = 0
+    endif else print,'No GOES-R config found...creating default configuration'
   endelse
+  if exists then begin
+    ; A running IDL session may still have the previous system variable layout.
+    current = !goesr
+    struct_assign, settings, current
+    !goesr = current
+  endif else defsysv, '!goesr', settings
   !goesr.min_age_limit = 900    ; Don't check for new files if local file is less than 900 seconds old.
 
   if file_test(!goesr.local_data_dir+'.master') then begin ; Local directory IS the master directory

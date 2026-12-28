@@ -3,6 +3,7 @@ related_files:
   - general/AGENTS.md
   - general/spedas_tools/README.txt
   - general/spedas_tools/spd_download/spd_download.pro
+  - general/spedas_tools/spd_download/spd_download_cloud.pro
   - general/spedas_tools/spd_download/spd_download_file.pro
   - general/spedas_tools/spd_download/spd_download_expand.pro
   - general/spedas_tools/spd_download/spd_download_extract.pro
@@ -69,10 +70,10 @@ on the path and that changes get QA testing, since much code depends on it.
 1. URLs are `remote_path + remote_file`, local files `local_path + local_file`.
    `local_file` defaults to `remote_file` minus `remote_path`, or to the bare
    file name when `remote_path` is empty.
-2. Wildcards (`*`, `?`, `[ ]`) in the file name are expanded by
-   `spd_download_expand`, which reads the directory's HTML index through
-   `spd_download_extract`. `/last_version` keeps the lexically last match;
-   `/no_wildcards` skips expansion.
+2. `spd_download_expand` expands filename wildcards (`*`, `?`, `[ ]`) using
+   `spd_download_extract` for HTML or the S3 listing helper in
+   `spd_download_cloud` for public buckets. `/last_version` keeps the lexically
+   last match. `/no_wildcards` skips expansion.
 3. `http(s)://` and `ftp(s)://` URLs go to `spd_download_file`; anything else
    is treated as a local path and copied by `spd_copy_file`.
 4. `spd_download_file` uses an `IDLnetURL` object. For an existing file it sends
@@ -85,6 +86,12 @@ on the path and that changes get QA testing, since much code depends on it.
 
 ## Things to know
 
+- `cloud_download=0` (default) keeps the original source. Mode 1 checks the
+  cloud for each missing pattern or file (HTTP 404 or 410). Mode 2 skips the
+  primary server. Supply `cloud_source={type:'aws', url:bucket_url, dir:prefix}`
+  and relative `remote_file` paths shared by both sources and the local cache.
+  `spd_download_cloud` keeps input indices through expansion and follows S3
+  continuation tokens. The public bucket receives no primary server credentials.
 - Without `/valid_only`, the result includes paths to files that do not exist
   (kept for `file_retrieve` compatibility). Pass it or check with `file_test`.
 - Credentials and other `IDLnetURL` properties (`url_username`, `url_password`,

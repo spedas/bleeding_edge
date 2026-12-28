@@ -30,6 +30,10 @@
 ;     probes:        Array of GOES spacecrafts (8-19). Default is probes=['16'].
 ;     level:         'l1' or 'l2' (default). L1 is only for probes 16-19.
 ;     source:        Retrieval settings structure; defaults to !goesr.
+;                    For GOES 16-19 MAG, MPSH and SGPS, cloud_download selects
+;                    the legacy server (0), cloud fallback (1), or cloud only
+;                    (2, NOAA default). Set this to 0 for a legacy mirror.
+;                    Sources without cloud settings use the legacy layout.
 ;     downloadonly: Download files but don't load them into tplot.
 ;     hires:        If set, download full data files (larger files, can be over 180MB).
 ;                   If not set, use lowest available resolution (default).
@@ -39,13 +43,14 @@
 ;
 ; Notes:
 ;     NOAA Site:  https://www.ncei.noaa.gov/products/satellite/goes-r
-;     data GOES 16-19:   https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/
+;     MAG and SEISS:     https://archive.data.noaa.gov/satellite-spaceweather/GOES-R/
+;     legacy GOES 16-19: https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/
 ;     reprocessed data GOES 8-15: https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/science/
 ;
 ;
 ; $LastChangedBy: nikos $
-; $LastChangedDate: 2026-10-15 18:38:10 -0700 (Thu, 15 Oct 2026) $
-; $LastChangedRevision: 34986 $
+; $LastChangedDate: 2026-12-22 12:43:03 -0800 (Tue, 22 Dec 2026) $
+; $LastChangedRevision: 35100 $
 ; $URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/projects/goesr/goesr_load_data.pro $
 ;-
 
@@ -649,10 +654,33 @@ pro goesr_load_data, trange = trange, datatype = datatype, probes = probes, pref
     endelse
 
     for j = 0, n_elements(pathformat) - 1 do begin
-      ; Download file.
-      relpathnames = file_dailynames(file_format = pathformat[j], trange = tr, addmaster = addmaster, /unique)
+      ; Both archives share the product name and YYYY/MM/filename. Keep
+      ; the existing local directory so cached files work with either source.
+      split = strpos(pathformat[j], '/YYYY/MM/')
+      product_path = strmid(pathformat[j], 0, split)
+      pattern = strmid(pathformat[j], split + 1)
+      relpathnames = file_dailynames(file_format = pattern, trange = tr, addmaster = addmaster, /unique)
+      cloud_download = 0
+      cloud_source = !null
+      if (goesp ge 16) && (datatype eq 'mag' || datatype eq 'mpsh' || datatype eq 'sgps') && $
+          tag_exist(source, 'cloud_download') && ~(source.no_download || source.no_server) then begin
+        cloud_download = source.cloud_download
+        if cloud_download ne 0 then begin
+          if ~tag_exist(source, 'cloud_type') || ~tag_exist(source, 'cloud_url') || ~tag_exist(source, 'cloud_dir') then begin
+            dprint, dlevel=1, 'GOES-R cloud downloads require cloud_type, cloud_url and cloud_dir in source.'
+            return
+          endif
+          instrument = datatype eq 'mag' ? 'MAG' : 'SEISS'
+          cloud_dir = source.cloud_dir
+          if (cloud_dir ne '') && (strmid(cloud_dir, strlen(cloud_dir)-1, 1) ne '/') then cloud_dir += '/'
+          cloud_dir += 'GOES-' + goesp + '/' + instrument + '/' + file_basename(product_path) + '/'
+          cloud_source = {type: source.cloud_type, url: source.cloud_url, dir: cloud_dir}
+        endif
+      endif
       tplotnames = ''
-      files = spd_download(remote_file = relpathnames, remote_path = remote_path, local_path = source.local_data_dir, /last_version, $
+      files = spd_download(remote_file = relpathnames, remote_path = remote_path + product_path + '/', $
+        local_path = source.local_data_dir + product_path + '/', /last_version, /valid_only, $
+        cloud_download = cloud_download, cloud_source = cloud_source, $
         no_download = (source.no_download || source.no_server), no_update = (source.no_update || source.no_clobber), $
         min_age_limit = source.min_age_limit, force_download = source.force_download)
       if n_elements(files) eq 0 then continue

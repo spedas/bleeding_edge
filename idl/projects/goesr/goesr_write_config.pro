@@ -10,7 +10,7 @@
 ; 
 ;INPUT:
 ; none, the filename is hardcoded, 'goesr_config.txt',and is s put in a
-; folder given by the routine thm_config_filedir, that uses the IDL
+; folder given by the routine goesr_config_filedir, that uses the IDL
 ; routine app_user_dir to create/obtain it
 ;
 ;OUTPUT:
@@ -22,8 +22,8 @@
 ;
 ;
 ;$LastChangedBy: nikos $
-;$LastChangedDate: 2021-09-08 13:44:17 -0700 (Wed, 08 Sep 2021) $
-;$LastChangedRevision: 30284 $
+;$LastChangedDate: 2026-12-22 12:43:03 -0800 (Tue, 22 Dec 2026) $
+;$LastChangedRevision: 35100 $
 ;$URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/projects/goesr/goesr_write_config.pro $
 ;-
 
@@ -41,10 +41,11 @@ Pro goesr_write_config, copy = copy, _extra = _extra
     ttt = strmid(xt, 0, 4)+strmid(xt, 5, 2)+strmid(xt, 8, 2)+$
       '_'+strmid(xt, 11, 2)+strmid(xt, 14, 2)+strmid(xt, 17, 2)
     filex_out = filex+'_'+ttt
-    cfg = goes_read_config(header = hhh)
+    file_copy, filex, filex_out, /overwrite
+    return
   Endif Else Begin
     ;Does the file exist? If is does then copy it
-    If(file_search(filex) Ne '') Then goes_write_config, /copy
+    If(file_search(filex) Ne '') Then goesr_write_config, /copy
     filex_out = filex
     cfg = {local_data_dir:!goesr.local_data_dir, $
       remote_data_dir:!goesr.remote_data_dir, $
@@ -52,6 +53,10 @@ Pro goesr_write_config, copy = copy, _extra = _extra
       no_update:!goesr.no_update, $
       downloadonly:!goesr.downloadonly, $
       verbose:!goesr.verbose}
+    if tag_exist(!goesr, 'cloud_download') then begin
+      cfg = create_struct(cfg, 'cloud_download', !goesr.cloud_download, $
+        'cloud_type', !goesr.cloud_type, 'cloud_url', !goesr.cloud_url, 'cloud_dir', !goesr.cloud_dir)
+    endif
 
     hhh = [';goesr_config.txt', ';GOES-R configuration file', $
     ';Created:'+time_string(systime(/sec))]

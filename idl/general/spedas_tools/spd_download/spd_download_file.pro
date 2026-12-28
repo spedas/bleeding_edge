@@ -37,6 +37,7 @@
 ;
 ;  progress_object:  Status update object
 ;  disable_cdfcheck: Useful for large files
+;  http_status:  Output HTTP response code, or zero if no request was made.
 ;  _extra:  Any idlneturl property (except callback_*) can be passed via _extra
 ;
 ;
@@ -54,9 +55,9 @@
 ;  -checks contents of "http_proxy" environment variable for proxy server
 ;
 ;
-;$LastChangedBy: davin-mac $
-;$LastChangedDate: 2026-02-16 14:44:40 -0800 (Mon, 16 Feb 2026) $
-;$LastChangedRevision: 34156 $
+;$LastChangedBy: nikos $
+;$LastChangedDate: 2026-12-22 12:43:03 -0800 (Tue, 22 Dec 2026) $
+;$LastChangedRevision: 35100 $
 ;$URL: svn+ssh://thmsvn@ambrosia.ssl.berkeley.edu/repos/spdsoft/trunk/general/spedas_tools/spd_download/spd_download_file.pro $
 ;
 ;-
@@ -146,6 +147,7 @@ function spd_download_file, $
   ssl_verify_peer = ssl_verify_peer, $
   ssl_verify_host = ssl_verify_host, $
   disable_cdfcheck=disable_cdfcheck, $
+  http_status=http_status, $
   _extra = _extra
 
 
@@ -154,6 +156,7 @@ function spd_download_file, $
   if undefined(ssl_verify_peer) then ssl_verify_peer=0
   if undefined(ssl_verify_host) then ssl_verify_host=0
 
+  http_status = 0L
   output = ''
   temp_filepath = ''
 
@@ -397,6 +400,7 @@ function spd_download_file, $
 
   ; If there was a partial download, delete the file.
   net_object->getproperty, response_code=response_code2, response_header=response_header2, url_scheme=url_scheme2
+  http_status = response_code2
   if (response_code2 eq 18) && file_test(filename) then begin
     dprint, dlevel=2, 'Error while downloading, partial download will be deleted:  ' + filename
     file_delete, filename, /allow_nonexistent
